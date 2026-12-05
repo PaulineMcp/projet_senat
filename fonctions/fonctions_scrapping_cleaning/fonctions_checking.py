@@ -42,3 +42,6 @@ def is_not_google_doc(url) :
         return False
     else : 
         return True
+
+def est_vide(v) -> bool:
+    return v is None or (isinstance(v, float) and pd.isna(v)) or v in ("En cours de récupération", "Pas d'avis", "NA")

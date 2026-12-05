@@ -4,3 +4,36 @@
         width: 100%;
         white-space: normal;
         }
+
+st.markdown(
+    """
+    <style>
+    div[data-testid="stVerticalBlockBorderWrapper"] {
+        border-color: rgba(250, 250, 250, 0.1) !important;
+    }
+
+    .stMainBlockContainer {
+        max-width: 100% !important;
+        width: 100% !important;
+        padding-left: 2rem !important;
+        padding-right: 2rem !important;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True
+)
+
+
+st.markdown("""
+<style>
+@media print {
+    [data-testid="stVerticalBlock"] {
+        gap: 0.3rem !important;
+    }
+
+    [data-testid="stElementContainer"] {
+        margin-bottom: 0 !important;
+    }
+}
+</style>
+""", unsafe_allow_html=True)

@@ -34,12 +34,9 @@ def get_db():
             conn.close()
 
 
-print("Chemin de la base :", DB_PATH)
-print("Base existe :", DB_PATH.exists())
-print("Chemin absolu :", DB_PATH.resolve())
-
-
 ###############     STYLE     ###############
 def charger_css():
     css = ("style.css").read_text(encoding="utf-8")
     st.markdown(f"<style>{css}</style>", unsafe_allow_html=True)
+
+

@@ -20,15 +20,23 @@ CREATE TABLE parties(
     ordre_partie INT NOT NULL
 );
 
+CREATE TABLE blocs(
+    id_bloc TEXT PRIMARY KEY,
+    id_partie TEXT REFERENCES parties(id_partie) ON DELETE CASCADE,
+    id_article TEXT REFERENCES articles(id_article) ON DELETE CASCADE,
+    is_artificiel INT,
+    occur INT,
+    rank_bloc INT NOT NULL,
+    is_last INT,
+    is_active INT
+);
+
 CREATE TABLE amdts(
     id_amdt TEXT PRIMARY KEY,
-    id_article TEXT NOT NULL,
-    id_partie TEXT NOT NULL REFERENCES parties(id_partie) ON DELETE CASCADE,
-    article TEXT NOT NULL,     
+    id_bloc TEXT NOT NULL REFERENCES blocs(id_bloc) ON DELETE CASCADE,     
     amdt TEXT NOT NULL,
     is_ss_amdt TEXT NOT NULL,
     lien_amdt TEXT,
-    lien_article TEXT,
     auteur TEXT,
     url_senateur TEXT,
     sort TEXT DEFAULT 'NA',
@@ -36,20 +44,17 @@ CREATE TABLE amdts(
 );
 
 CREATE TABLE ordre_examen(
-    id_amdt TEXT PRIMARY KEY REFERENCES amdts(id_amdt) ON DELETE CASCADE, 
-    id_partie TEXT NOT NULL REFERENCES parties(id_partie) ON DELETE CASCADE,
-    ordre_examen_in_partie INT NOT NULL,
-    ordre_examen_abs INT NOT NULL 
+    id_amdt TEXT PRIMARY KEY REFERENCES amdts(id_amdt) ON DELETE CASCADE,
+    ordre_examen INT NOT NULL,
 );
 
 CREATE TABLE articles(
-    id_bloc_article TEXT,
-    bloc_article TEXT,
-    bloc INT,
-    id_article TEXT PRIMARY KEY,
     id_disc TEXT REFERENCES discussion(id_disc) ON DELETE CASCADE,
+    id_article TEXT PRIMARY KEY,
+    rank_in_texte INT,
     article TEXT,
-    lien_article TEXT
+    lien_article TEXT,
+    abrev TEXT
 );
 
 CREATE TABLE avis(

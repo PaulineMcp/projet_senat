@@ -1,12 +1,3 @@
-
-"""
-Mise à jour automatique des discussions actives.
-Exécution prévue par un CRON.
-
-Les avis gouvernementaux et de commission sont gérés
-séparément par le script maj_avis.py.
-"""
-
 ############### IMPORTS ###############
 
 import pandas as pd
@@ -344,3 +335,4 @@ for (
 
 
 print("\n########## FIN DES MISES À JOUR ##########")
+

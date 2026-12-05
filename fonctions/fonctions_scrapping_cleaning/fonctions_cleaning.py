@@ -86,7 +86,7 @@ def get_id_amdt(amdt: str):
 
     return id_amdt
 
-
+### faudrait la remplacer
 def commission_ou_sceance(url_pjl: str):
 
     if "commission" in url_pjl:
@@ -335,87 +335,56 @@ def get_info_from_id(
 
 ############### TRANSFORMATION DES AMENDEMENTS ###############
 
-def turn_into_content(
-    df: pd.DataFrame,
-    id_disc: str,
-    ordre: int,
-    conn=None
-) -> pd.DataFrame:
+def turn_into_amdts(df: pd.DataFrame, id_disc: str, ordre : int, conn=None ) -> pd.DataFrame:
+    """Nettoie un dataframe générique pour le transformer un df amdts et df blocs"""
 
     df = df.copy()
-
-    url_disc = get_info_from_id(
-        id_disc,
-        "url_disc",
-        conn=conn
-    )
-
-    df["id_partie"] = id_disc + "-p" + str(ordre)
-
-    df["id_article"] = (
-        id_disc + "-"
-        + df["article"].apply(get_id_article)
-    )
-
-    df["id_amdt"] = (
-        df["id_article"] + "-"
-        + df["amdt"].apply(get_id_amdt)
-    )
-
+    
+    url_disc = get_info_from_id(id_disc, "url_disc", conn=conn)
+    df["id_article"] = (id_disc + "-" + df["article"].apply(get_id_article))
+    df["id_article_short"] = df["article"].apply(get_id_article)
+    df["id_amdt"] = (df["id_article"] + "-" + df["amdt"].apply(get_id_amdt))
     df["is_ss_amdt"] = df["amdt"].apply(is_ss_amdt)
-
-    df["lien_amdt"] = (
-        url_disc.replace("liste_discussion.html", "")
-        + df["lien_amdt"]
-    )
-
+    df["lien_amdt"] = (url_disc.replace("liste_discussion.html", "") + df["lien_amdt"])
     df["is_active"] = 1
+    df["id_bloc"] = None
+    return(df)
+    
+    
+    
+def turn_into_blocs(df: pd.DataFrame, id_disc: str, ordre : int, conn=None ) -> pd.DataFrame:
+    """Nettoie un dataframe amdts pour le transformer un df amdts et construit df blocs"""
 
-    return df[[
-        "id_amdt",
-        "id_article",
-        "id_partie",
-        "article",
-        "amdt",
-        "is_ss_amdt",
-        "lien_amdt",
-        "lien_article",
-        "auteur",
-        "url_senateur",
-        "sort",
-        "is_active"
-    ]]
+    cols = ["id_partie", "id_article"]
+    debut_bloc = df[cols].ne(df[cols].shift()).any(axis=1)
+    df["rank_bloc"] = debut_bloc.cumsum()
+    df["occur"] = (df.groupby(["id_partie", "id_article"])["rank_bloc"].rank(method="dense").astype(int))
+    df["id_bloc"] = df["id_partie"] + "-" + df["id_article_short"].astype(str) + "-o" + df["occur"].astype(str)
+
+    df_blocs = df[["id_bloc","id_partie","id_article","rank_bloc"]].drop_duplicates(subset="id_bloc")
+    df_blocs["is_active"] = 1
+    df_blocs["is_last"] = None
+    df_blocs["is_artificiel"] = 0
+    df_blocs["occur"] = (df.groupby(["id_partie", "id_article"])["rank_bloc"].rank(method="dense").astype(int))
+    df_blocs = df_blocs[["id_bloc","id_partie","id_article","is_artificiel","occur","rank_bloc","is_last","is_active"]]
+
+    df_amdts = df[["id_amdt","id_bloc","amdt", "is_ss_amdt", "lien_amdt", "auteur", "url_senateur", "sort", "is_active"]]
+    return (df_blocs, df_amdts)
 
 
 ############### TRANSFORMATION DE L'ORDRE ###############
 
-def turn_into_ordre(
-    df: pd.DataFrame,
-    id_disc: str,
-    ordre: int
-) -> pd.DataFrame:
+def turn_into_ordre(df: pd.DataFrame, id_disc: str, ordre: int) -> pd.DataFrame:
 
-    df = df.copy()
-
-    df["id_article"] = (
-        id_disc + "-"
-        + df["article"].apply(get_id_article)
-    )
-
-    df["id_amdt"] = (
-        df["id_article"] + "-"
-        + df["amdt"].apply(get_id_amdt)
-    )
-
+    df["id_article"] = (id_disc + "-" + df["article"].apply(get_id_article))
+    df["id_amdt"] = (df["id_article"] + "-" + df["amdt"].apply(get_id_amdt))
     df["id_partie"] = id_disc + "-p" + str(ordre)
+    if not df.empty:
+        df["ordre_examen"] = range(len(df))
+    df = df[["id_amdt", "ordre_examen"]]
 
-    df["ordre_examen_in_partie"] = df.index
+    return df
 
-    return df[[
-        "id_amdt",
-        "id_partie",
-        "ordre_examen_in_partie"
-    ]]
 
 
 ############### URL D'UN ARTICLE ###############
@@ -498,16 +467,20 @@ MULTIPLICATIF_ARTICLE = {
 }
 
 NATURE_ARTICLE = {
-    "motion": "mot",
-    "liminaire": "lim",
-    "unique": "unq",
-    "intitulé de la proposition de loi": "intPPL",
+    "motion": "-1",
+    "motions": "-1",
+    "liminaire": "0",
+    "unique": "1",
+    "intitulé de la proposition de loi": "9999",
 }
 
 SUFFIXE_ARTICLE = {"état": "E", "annexe": "anx"}
 
 
 def get_id_article(article: str):
+
+    if article == "Article unique" :
+        return "1"
 
     article = unicodedata.normalize("NFKC", article).lower()
     sans_s = article.replace("(s)", "")
@@ -528,11 +501,8 @@ def get_id_article(article: str):
 
     mult = ""
     for cle, code in MULTIPLICATIF_ARTICLE.items():
-        m = re.search(
-            rf"(?<![a-zà-ÿ]){cle}(?![a-zà-ÿ])(?:\s+([a-z])(?![a-zà-ÿ]))?",
-            texte
-        )
-        if m:
+        m = re.search(rf"(?<![a-zà-ÿ]){cle}(?![a-zà-ÿ])(?:\s+([a-z])(?![a-zà-ÿ]))?", texte)
+        if m :
             mult = code + (m.group(1).upper() if m.group(1) else "")
             break
 
@@ -549,5 +519,42 @@ def get_id_article(article: str):
 
     return pref + nature + digits + mult + lettre + suf
 
-print(get_id_article("Motion"))
+def normaliser_df_articles(df : pd.DataFrame) -> pd.DataFrame :
+    """Normalise et supprime les doublons dans un DataFrame d'articles. Garde la première occurence si doublons"""
 
+    if df.empty:
+        return df
+    else : 
+        df["article"] = df["article"].map(lambda x: " ".join(unicodedata.normalize("NFKC", x).split()) if isinstance(x, str) else x)
+        df = df.drop_duplicates(subset=["id_article", "id_disc"], keep="first")
+        return(df)
+
+def get_bloc_article(article: str):
+
+    article = unicodedata.normalize(
+        "NFKC", article
+    ).lower()
+
+    pref = "Article "
+
+    if "unique" in article:
+        digits = "unique"
+
+    elif "liminaire" in article:
+        digits = "liminaire"
+
+    elif "intitulé de la proposition de loi" in article:
+        pref = ""
+        digits = "Int. PPL"
+
+    elif "motions" in article:
+        pref = ""
+        digits = "Motions"
+
+    else:
+        digits = re.sub(
+            r"\D", "",
+            re.sub(r"\([^)]*\)", "", article)
+        )
+
+    return pref + digits

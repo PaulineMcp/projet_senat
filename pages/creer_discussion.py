@@ -10,7 +10,7 @@ import traceback
 from fonctions.fonctions_scrapping_cleaning.fonctions_checking import url_valide, disc_already_exist, is_not_google_doc
 from fonctions.fonctions_scrapping_cleaning.fonctions_cleaning import commission_ou_sceance, get_session, get_id_disc, get_url_articles
 from fonctions.fonctions_scrapping_cleaning.fonctions_scrapping import check_url
-from fonctions.init_discussion import init_remplissage_amdts, init_remplissage_articles, init_disc, init_content, init_articles, init_avis
+from fonctions.init_discussion import init_remplissage_amdts, init_remplissage_articles, init_disc, init_articles, init_avis, init_parties, fetch_content, init_blocs, init_amdts, init_ordre, define_rank_blocs, complete_blocs
 
 ###############     PAGE    ###############
 
@@ -83,19 +83,24 @@ with col_centre :
 
                         with get_db() as conn:
 
-                            init_disc(url_disc, inputs, conn=conn)
-                            init_content(id_disc, conn=conn)
-                            init_articles(id_disc, conn=conn)
+                            # Récupérer le contenu
+                            init_disc(url_disc, inputs, conn=conn) # OK
+                            content = fetch_content(id_disc, conn=conn)
+                            init_articles(id_disc, content, conn = conn) # OK
+                            init_parties(content, conn = conn) # OK
+                            init_blocs(content, conn = conn)
+                            init_amdts(content, conn = conn)
+                            init_ordre(content, conn = conn)
+                            df = define_rank_blocs(id_disc,conn)
+                            complete_blocs(df, conn)
                             init_avis(id_disc, conn=conn)
-                            init_remplissage_amdts(id_disc, conn=conn)
-                            init_remplissage_articles(id_disc, conn=conn)
-
-                        # Si on arrive ici, la transaction est validée
+                            #init_remplissage_amdts(id_disc, conn=conn)
+                            #init_remplissage_articles(id_disc, conn=conn)
                         st.success("Enregistré")
 
-                    except Exception as e:
+                        
 
-                        # get_db() a automatiquement effectué le rollback
+                    except Exception as e:
                         print(f"Erreur lors de la création : {e}")
                         traceback.print_exc()
                         st.error("Une erreur est survenue. Aucune modification n'a été enregistrée.")
