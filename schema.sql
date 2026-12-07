@@ -45,7 +45,7 @@ CREATE TABLE amdts(
 
 CREATE TABLE ordre_examen(
     id_amdt TEXT PRIMARY KEY REFERENCES amdts(id_amdt) ON DELETE CASCADE,
-    ordre_examen INT NOT NULL,
+    ordre_examen INT NOT NULL
 );
 
 CREATE TABLE articles(
