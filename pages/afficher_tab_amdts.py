@@ -9,29 +9,24 @@ from io import BytesIO
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.platypus import Paragraph
-from fonctions.exports import exporter_bdd
-import re
-
-from pathlib import Path
 import pandas as pd
-from fonctions.exports import exporter_csv
-from pages.pdf_generation import df2table, generer_pdf, encadrer_vote, style_article, style_partie, style_vote, style_titre, generer_content
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from fonctions.fonctions_tableau.get_tab_to_aff import retrieve_infos_disc,retrieve_info_articles, retrieve_1_partie, retrieve_tab_autres_parties, retrieve_tab, retrieve_tab_to_aff
-
-from fonctions.fonctions_tableau.display_tab import display_titre_resume_article, display_vote, display_tab
-from fonctions.fonctions_scrapping_cleaning.fonctions_cleaning import abrev_article, ffill_df
-from pages.fonctions_pages import get_nb_pages, get_borne_min, get_borne_max, afficher_pagination
 from utils import *
+from fonctions.fonctions_tableau.fonctions_pages import get_nb_pages, get_borne_min, get_borne_max, afficher_pagination
+from fonctions.fonctions_tableau.get_tab_to_aff import retrieve_infos_disc,retrieve_info_articles, retrieve_tab_to_aff
+from fonctions.fonctions_tableau.display_tab import display_titre_resume_article, display_vote, display_tab
+from fonctions.fonctions_bdd.fonctions_sauvegarde import sauvegarder_modifications
 
 #@st.fragment(run_every="1800s")
 def afficher_page(search):
 
     # Récupérer les données
     df = retrieve_tab_to_aff(search)
+    df["nom_groupe"] = df["nom_groupe"].fillna(df["auteur"])
     df = df.sort_values(["rank_bloc", "ordre_examen"])
 
     if df.empty:
@@ -104,13 +99,11 @@ def afficher_page(search):
     borne_min = get_borne_min(page_actuelle)
     borne_max = get_borne_max(borne_min)
 
-    # Boutons de pagination.
+    # Boutons de pagination
     with st.container(horizontal=True,horizontal_alignment="center",vertical_alignment="center"):
         afficher_pagination(page_actuelle, nb_pages, page_key, search, "haut")
 
-    # --------------------------------------------------
-    # 7. AFFICHAGE DES PARTIES ET DES ARTICLES
-    # --------------------------------------------------
+    # Affichage
     st.write(borne_min)
     st.write(borne_max)
         
@@ -124,37 +117,32 @@ def afficher_page(search):
         df_by_bloc = df_page[(df_page["id_bloc"] == id_bloc)]
         #df_bloc_amdt_actifs = df_by_bloc[df_by_bloc["amdt"].notna()& (pd.to_numeric(df_by_bloc["is_active"], errors="coerce") == 1)]
 
-        if df_by_bloc.empty :
-            print("Pas d'amdt")
-        else : 
+        #if df_by_bloc["id_amdt"].isna().all() :
+        #    print("Pas d'amdt")
+        #else : 
             # Afficher le titre de la partie si c'est une nouvelle partie
-            new_titre_partie = df_by_bloc["titre_partie"].iloc[0]
-            id_partie = df_by_bloc["id_partie"].unique()[0]
-            if new_titre_partie != titre_partie : 
-                titre_partie = new_titre_partie
-                st.header(titre_partie)
+        new_titre_partie = df_by_bloc["titre_partie"].iloc[0]
+        id_partie = df_by_bloc["id_partie"].unique()[0]
+        if new_titre_partie != titre_partie : 
+            titre_partie = new_titre_partie
+            st.header(titre_partie)
 
-
-        id_article = df_by_bloc["id_article"].unique()
-        article = df_by_bloc["article"].unique()
+        id_article = df_by_bloc["id_article"].iloc[0]
+        article = df_by_bloc["article"].iloc[0]
 
         # Afficher titre de l'article et son résumé (et si besoin le vote)
         display_titre_resume_article(id_article, article, id_partie, dict_resumes, resumes)
 
-        
-
         est_article_add = "add" in str(article).lower()
 
-        if df_by_bloc.empty: # si aucun amendements actifs
-            st.write("Pas d'amendement")
+        if df_by_bloc["id_amdt"].isna().all(): # si aucun amendements actifs
+            st.write("Pas d'amendement sur cet article")
             
             if not est_article_add and df_by_bloc["is_last"].unique() == 1 :
                 display_vote(False, dict_votes_articles, id_article, article, votes, id_partie)
 
-        else:
-
-            #display_tab(df_by_bloc, article, id_partie)
-            st.dataframe(df_by_bloc)
+        else:     
+            display_tab(df_by_bloc, article, id_partie)
 
             if not est_article_add and df_by_bloc["is_last"].unique() == 1 :
                 display_vote(False, dict_votes_articles, id_article, article, votes, id_partie)
@@ -163,16 +151,13 @@ def afficher_page(search):
 
     afficher_pagination(page_actuelle, nb_pages, page_key, search, "bas")        
 
-        ##
     ### Bouton de sauvegarde ###
+    #### faudra penser au is active lors de la maj
 
-#    if st.button("Sauvegarder les modifications",type="primary"):
-#        succes = sauvegarder_modifications()
-#        if succes:
-#            st.success("Modifications enregistrées avec succès !")
-
-
- 
+    if st.button("Sauvegarder les modifications",type="primary"):
+        succes = sauvegarder_modifications()
+        if succes:
+            st.success("Modifications enregistrées avec succès !")
 
 ############### LANCEMENT DE LA PAGE ###############
 
@@ -180,7 +165,5 @@ search = st.query_params.get("discussion_choisie")
 if search:
     afficher_page(search)
 #    afficher_boutons_download(search)
-
-
 else:
     st.error("Aucune discussion sélectionnée.")

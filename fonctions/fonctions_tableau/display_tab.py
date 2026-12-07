@@ -1,6 +1,7 @@
 
 import pandas as pd
 import streamlit as st
+from urllib.parse import urlsplit, urlunsplit, quote
 #from st_aggrid import AgGrid, GridOptionsBuilder, GridUpdateMode, DataReturnMode
 
 from fonctions.fonctions_tableau.fonctions_affichage import couleur_sort, couleur_parti, couleur_completion, couleur_ss_amdt
@@ -14,6 +15,11 @@ OPTIONS = [
     "🔵 Selon débat"
 ]
 
+def avec_libelle(url, libelle):
+    p = urlsplit(url)
+    sep = "&" if p.query else ""
+    query = f"{p.query}{sep}lbl={quote(libelle, safe='')}"
+    return urlunsplit((p.scheme, p.netloc, p.path, query, p.fragment))
 
 def put_modifications_into_session_state(base, data_editor_key, row_ids_amdt):
     """Récupère les modifications du data_editor et les stocke par id_amdt."""
@@ -96,31 +102,26 @@ def appliquer_style(df):
             .map(couleur_ss_amdt, subset=["amdt"])
         )
 
-def display_tab(df_by_article: pd.DataFrame, article: str, id_partie: str) -> pd.DataFrame:
+def display_tab(df: pd.DataFrame, article: str, id_partie: str) -> pd.DataFrame:
 
     st.markdown(
-    """
-    <style>
-    div[data-testid="stDataEditor"] [role="gridcell"] {
-        padding: 8px 5px !important;
-    }
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
+    """<style>div[data-testid="stDataEditor"] [role="gridcell"] {
+        padding: 8px 5px !important;}</style>""",
+    unsafe_allow_html=True,)
     
     row_height = 75 #get_row_height(df_by_article,{"objet": 200, "com": 200})
-    hauteur_tab = 35 + len(df_by_article) * row_height + 3
-    df_edite = editeur_stable(df_by_article,
+    hauteur_tab = 35 + len(df) * row_height + 3
+    df["article_lien_cliquable"] = [avec_libelle(u, l) for u, l in zip(df["lien_article"], df["abrev"])]
+    df["amdt_lien_cliquable"] = [avec_libelle(u, l) for u, l in zip(df["lien_amdt"], df["amdt"])]
+
+    df_edite = editeur_stable(df,
                             base=f"{id_partie}_{article}",
                             style_fn= appliquer_style,
                             row_height=row_height,
-                            column_order=["abrev_article", "lien_article", "amdt","lien_amdt","nom_groupe","objet", "com", "avis_com","avis_gouv","proposition_vote_amdt","sort"],
+                            column_order=["article_lien_cliquable","amdt_lien_cliquable","nom_groupe","objet", "com", "avis_com","avis_gouv","proposition_vote_amdt","sort"],
                             column_config={
-                                    "abrev_article": st.column_config.TextColumn("Article", width=80),
-                                    "lien_article": st.column_config.LinkColumn("",display_text="🔗",width=30),
-                                    "amdt": st.column_config.TextColumn("Amdt",width=60),
-                                    "lien_amdt": st.column_config.LinkColumn("",display_text="🔗",width=30),
+                                    "article_lien_cliquable": st.column_config.LinkColumn("Article", display_text=r"[?&]lbl=([^&#]*)", width=80),
+                                    "amdt_lien_cliquable": st.column_config.LinkColumn("Amdt", display_text=r"[?&]lbl=([^&#]*)", width=80),
                                     "nom_groupe": st.column_config.TextColumn("Auteur·rice",width=100),
                                     "objet": st.column_config.TextColumn("Objet", width = 450),
                                     "com": st.column_config.TextColumn("Com",width=300),
@@ -137,9 +138,7 @@ def display_tab(df_by_article: pd.DataFrame, article: str, id_partie: str) -> pd
 
 
 def synchroniser_vote(id_article, key_source, toutes_les_cles):
-    """
-    Synchronise les selectbox d'un même article.
-    """
+    """ Synchronise les selectbox d'un même article."""
     nouvelle_valeur = st.session_state[key_source]
 
     st.session_state[f"vote_commun_{id_article}"] = nouvelle_valeur
@@ -245,13 +244,7 @@ def synchroniser_resume(id_article, key_source, toutes_les_cles):
             st.session_state[key] = nouvelle_valeur
 
 
-def display_titre_resume_article(
-    id_article: str,
-    article: str,
-    id_partie: str,
-    dict_resumes: dict,
-    resumes: dict
-):
+def display_titre_resume_article(id_article: str, article: str, id_partie: str, dict_resumes: dict, resumes: dict):
     id_article = str(id_article)
     id_partie = str(id_partie)
 

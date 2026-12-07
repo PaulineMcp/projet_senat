@@ -33,7 +33,7 @@ sys.path.insert(0, str(ROOT))
 
 from fonctions.fonctions_scrapping_cleaning.fonctions_cleaning import get_id_article, get_id_bloc_article, get_id_amdt, is_ss_amdt, get_info_from_id, turn_into_ordre, normaliser_df_articles, get_bloc_article, abrev_article, turn_into_blocs, turn_into_amdts
 from fonctions.fonctions_scrapping_cleaning.fonctions_scrapping import get_content_page, get_hash, get_tab_list, get_disc_info, parsing_line, get_avis_gouv, get_avis_com, get_avis
-from fonctions.upsert_bdd import upsert_df
+from fonctions.fonctions_bdd.upsert_bdd import upsert_df
 from fonctions.fonctions_tableau.get_tab_to_aff import retrieve_tab, retrieve_tab_autres_parties, retrieve_1_partie
 from fonctions.fonctions_scrapping_cleaning.fonctions_checking import est_vide
 from fonctions.fonctions_propagation import propager_ordre_examen, get_rank_all, ordonner_art
@@ -245,7 +245,7 @@ def fetch_articles_from_texte(id_disc: str, conn=None ) -> pd.DataFrame:
     df = pd.DataFrame(df).drop_duplicates()
     return(df)
 
-def fetch_articles_from_amdts(content, id_disc) -> pd.DataFrame:
+def fetch_articles_from_amdts(content, id_disc, conn = None) -> pd.DataFrame:
     df_parties, df_blocs, df_ordre, df_amdts, df_raw = content
     df = df_raw[["article", "lien_article"]]
     df = df.drop_duplicates()
@@ -493,4 +493,4 @@ def complete_blocs(df_updated_ranks, conn = None):
 # TEST
 #fetch_avis("2024-2025-SCE-62")
 #init_remplissage_amdts("2024-2025-SCE-62")
-init_remplissage_articles("2024-2025-SCE-62")
+#init_remplissage_articles("2024-2025-SCE-62")

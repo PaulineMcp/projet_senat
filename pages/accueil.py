@@ -34,7 +34,7 @@ with col_centre :
 
             with col3:
                 if st.button("Voir la liste complète des tableaux déjà créés",wrap = True):
-                    st.switch_page("pages/discussions.py")
+                    st.switch_page("pages/liste_discussions.py")
 
     st.space("large")
     with st.container():

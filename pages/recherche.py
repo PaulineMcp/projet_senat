@@ -61,5 +61,5 @@ with col_centre :
             st.write("ou")
         with col3:
             if st.button("Voir tous les tableaux déjà ajoutés"):
-                st.switch_page("pages/discussions.py")
+                st.switch_page("pages/liste_discussions.py")
 
