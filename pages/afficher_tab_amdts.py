@@ -20,6 +20,7 @@ from fonctions.fonctions_tableau.fonctions_pages import get_nb_pages, get_borne_
 from fonctions.fonctions_tableau.get_tab_to_aff import retrieve_infos_disc,retrieve_info_articles, retrieve_tab_to_aff
 from fonctions.fonctions_tableau.display_tab import display_titre_resume_article, display_vote, display_tab
 from fonctions.fonctions_bdd.fonctions_sauvegarde import sauvegarder_modifications
+from pages.boutons_telechargement import afficher_boutons_download
 
 #@st.fragment(run_every="1800s")
 def afficher_page(search):
@@ -104,6 +105,7 @@ def afficher_page(search):
         afficher_pagination(page_actuelle, nb_pages, page_key, search, "haut")
 
     # Affichage
+    st.dataframe(df)
     st.write(borne_min)
     st.write(borne_max)
         
@@ -111,6 +113,8 @@ def afficher_page(search):
     st.header(titre_partie)
 
     blocs = df_page["id_bloc"].unique()
+
+   
 
     for id_bloc in blocs:
 
@@ -159,11 +163,14 @@ def afficher_page(search):
         if succes:
             st.success("Modifications enregistrées avec succès !")
 
+    return (df, dict_votes_articles, dict_resumes, df_infos_disc)
+    # OU return[df, dict_votes_articles, ]
+
 ############### LANCEMENT DE LA PAGE ###############
 
 search = st.query_params.get("discussion_choisie")
 if search:
-    afficher_page(search)
-#    afficher_boutons_download(search)
+    df, dict_votes_articles, dict_resumes, df_infos_disc = afficher_page(search)
+    afficher_boutons_download(df, dict_votes_articles, dict_resumes, df_infos_disc)
 else:
     st.error("Aucune discussion sélectionnée.")

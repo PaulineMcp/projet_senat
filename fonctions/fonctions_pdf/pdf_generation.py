@@ -100,7 +100,6 @@ def encadrer_vote(texte):
 
 
 def df2table(df):
-
     # Transformer les noms de colonnes
     header = [Paragraph(str(col), style_cellule)for col in df.columns]
     data = [header]
@@ -128,72 +127,54 @@ def df2table(df):
     
     return table
 
-def generer_content(search : str, list_articles_selected : list, id_partie = None):
+
+def generer_content(df, dict_votes_articles, dict_resumes, df_infos_disc):
+
     content = []
 
-    # Récupérer les infos
-    df_votes_articles = retrieve_info_articles(search)
-    dict_votes_articles = dict(zip(
-                df_votes_articles["id_article"].astype(str),
-                df_votes_articles["proposition_vote_article"]))
+    ids_articles_selectionnes = st.session_state["articles_selectionnes"]
+    id_partie_selectionnee = st.session_state["partie_selectionnee"]
 
-    dict_resumes_article = dict(zip(
-                df_votes_articles["id_article"].astype(str),
-                df_votes_articles["resume_article"]))
-    
-    df = retrieve_tab(search)
-    df_infos_disc = retrieve_infos_disc(search)
+    if ids_articles_selectionnes :
+        df = df[df["id_partie"] == id_partie_selectionnee] 
+        df = df[df["id_article"].isin(ids_articles_selectionnes)]
+
     titre_discussion = (df_infos_disc["titre_disc_long"].iloc[0])
-    
-
-    # Ajout du titre
     content.append(Paragraph(str(titre_discussion), style_titre))
     content.append(Spacer(1, 12))
 
-    if id_partie :
-        df = df[df["id_partie"] == id_partie]
+    blocs = df["id_bloc"].unique()
 
-    parties = (df[["id_partie", "titre_partie"]].dropna(subset=["id_partie"]).drop_duplicates(subset=["id_partie"],keep="first"))
-    for id_partie, titre_partie in parties.itertuples(index=False, name=None):
+    titre_partie = df["titre_partie"].iloc[0]
+    content.append(Paragraph(str(titre_partie), style_partie))
 
-        # Ajout de la partie
-        content.append(Paragraph(str(titre_partie), style_partie))
-        df["id_partie"] = df["id_partie"].ffill()
+    for id_bloc in blocs:
 
-        # Filtre sur les parties
-        df_partie = df[df["id_partie"] == id_partie]
-        df_partie = df_partie.sort_values(["bloc", "ordre_examen_in_partie"])
+        df_by_bloc = df[(df["id_bloc"] == id_bloc)]
+        article = df_by_bloc["article"].iloc[0]
+        id_article = df_by_bloc["id_article"].iloc[0]
 
-        articles = (df_partie[["bloc", "id_article", "article"]].drop_duplicates(subset=["bloc", "id_article", "article"]).sort_values(["bloc", "id_article"]))
-        for bloc, id_article, article in  articles.itertuples(index=False, name=None) :
-            df_by_article = df_partie[(df_partie["bloc"] == bloc)&(df_partie["id_article"] == id_article)]
-            if id_article in list_articles_selected :
+        resume = str(dict_resumes.get(id_article))
+        vote = str(dict_votes_articles.get(id_article))
 
-                content.append(Paragraph(str(article)))
-                # content . append ==> résumé !
-                content.append(Spacer(1, 12))
+        actual_titre_partie = df_by_bloc["titre_partie"].iloc[0]
 
-                df_amdt_actifs = df_by_article[df_by_article["amdt"].notna()& (pd.to_numeric(df_by_article["is_active"], errors="coerce") == 1)].sort_values("ordre_examen_in_partie")
-                est_article_add = "add" in str(article).lower()
+        if actual_titre_partie != titre_partie :
+            titre_partie = actual_titre_partie
+            content.append(Paragraph(str(titre_partie), style_partie))
+        content.append(Paragraph(str(article)))
+        content.append(Paragraph(resume))
 
-                if df_amdt_actifs.empty:    # si pas d'amdt actif
-                    content.append(Paragraph("Pas d'amendement"))   # ajouter le style
-
-                    if not est_article_add:
-                        content.append(encadrer_vote(f"Vote sur {article} : {dict_votes_articles.get(id_article)}"))
-                        content.append(Spacer(1, 6))
-
-                else : 
-                    df_for_pdf = df_amdt_actifs[["abrev_article","amdt","nom_groupe","objet","com","avis_com","avis_gouv","proposition_vote_amdt","sort"]]
-                    df_for_pdf = df_for_pdf.rename(columns={"abrev_article": "Article", "amdt": "Amdt","nom_groupe" : "Auteur.rice", "objet" : "Objet", "com" : "Commentaire", "avis_com" : "Avis com", "avis_gouv" : "Avis gouv", "proposition_vote_amdt" : "Proposition vote", "sort" : "Sort"})
-                    content.append(df2table(df_for_pdf))
-                    content.append(Spacer(1, 6))
-
-                    if est_article_add:
-                        content.append(encadrer_vote(f"Vote sur {article} : {dict_resumes_article.get(id_article)}"))
-                        content.append(Spacer(1, 6))
-            else : 
-                continue   
+        if df_by_bloc["id_amdt"].isna().all(): 
+            content.append(Paragraph(str("Pas d'amendement sur cet article")))
+            if not "add" in id_article :
+                content.append(Paragraph(str(f"Vote : {vote}")))
+        else :
+            df_by_bloc = df_by_bloc[["abrev", "amdt","nom_groupe","objet", "com", "avis_com", "avis_gouv", "sort"]]
+            content.append(df2table(df_by_bloc))
+            if not "add" in id_article :
+                content.append(Paragraph(str(f"Vote : {vote}")))
+        content.append(Spacer(1, 12))
     return(content)
 
     

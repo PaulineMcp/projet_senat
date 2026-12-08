@@ -62,73 +62,6 @@ def retrieve_tab_to_aff(id_disc : str, conn = None) -> pd.DataFrame :
                                 params=(id_disc,),)
     return(df)
 
-#def retrieve_tab_to_aff(id_disc : str, conn = None) -> pd.DataFrame :
-#    if conn is None:
-#        with get_db() as conn:
-#            return(retrieve_tab_to_aff(id_disc, conn=conn))
-#    else : 
-#        df = pd.read_sql("""
-#                            SELECT
-#                                articles.id_disc,
-#                                articles.id_article,
-#                                articles.article,
-#                                articles.rank_all,
-#                                amdts_disc.id_amdt,
-#                                amdts_disc.amdt,
-#                                parties.id_partie,
-#                                parties.titre_partie,
-#                                parties.ordre_partie,
-#                                ordre_examen.ordre_examen_in_partie,
-#                                amdts_disc.sort,
-#                                amdts_disc.auteur,
-#                                amdts_disc.url_senateur,
-#                                amdts_disc.is_ss_amdt,
-#                                amdts_disc.lien_amdt,
-#                                amdts_disc.lien_article,
-#                                amdts_disc.is_active,
-#                                senateurs.nom_groupe,
-#                                avis.avis_com,
-#                                avis.avis_gouv,
-#                                remplissage_ap_amdt.objet,
-#                                remplissage_ap_amdt.com,
-#                                remplissage_ap_amdt.proposition_vote_amdt
-#                            FROM articles
-#                            LEFT JOIN (
-#                                SELECT 
-#                                amdts.id_amdt,
-#                                amdts.id_article,
-#                                amdts.id_partie,
-#                                amdts.amdt,
-#                                amdts.sort,
-#                                amdts.auteur,
-#                                amdts.url_senateur,
-#                                amdts.is_ss_amdt,
-#                                amdts.lien_amdt,
-#                                amdts.lien_article,
-#                                amdts.is_active
-#                            FROM amdts
-#                            LEFT JOIN articles
-#                                ON articles.id_article = amdts.id_article
-#                            LEFT JOIN discussion
-#                                ON discussion.id_disc = articles.id_disc
-#                            WHERE amdts.id_partie LIKE '%p1'
-#                        ) AS amdts_disc
-#                            ON amdts_disc.id_article = articles.id_article
-#                        LEFT JOIN parties
-#                            ON parties.id_partie = amdts_disc.id_partie
-#                        LEFT JOIN ordre_examen
-#                            ON ordre_examen.id_amdt = amdts_disc.id_amdt
-#                        LEFT JOIN senateurs
-#                            ON senateurs.url = amdts_disc.url_senateur
-#                        LEFT JOIN avis
-#                            ON avis.id_amdt = amdts_disc.id_amdt
-#                        LEFT JOIN remplissage_ap_amdt
-#                            ON amdts_disc.id_amdt = remplissage_ap_amdt.id_amdt
-#                        WHERE articles.id_disc = ?
-#                                """,
-#                                conn,
-#                               params=(id_disc,))
-#    return(df)
 
 def retrieve_1_partie(id_disc : str, conn = None) :
     if conn is None :
@@ -164,15 +97,12 @@ def retrieve_1_partie(id_disc : str, conn = None) :
                             LEFT JOIN (
                                 SELECT 
                                     amdts.id_amdt,
-                                    amdts.id_article,
-                                    amdts.id_partie,
                                     amdts.amdt,
                                     amdts.sort,
                                     amdts.auteur,
                                     amdts.url_senateur,
                                     amdts.is_ss_amdt,
                                     amdts.lien_amdt,
-                                    amdts.lien_article,
                                     amdts.is_active
                                 FROM amdts
                                 LEFT JOIN articles
