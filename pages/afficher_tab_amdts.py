@@ -43,8 +43,8 @@ def afficher_page(search):
     titre_discussion = (df_infos_disc["titre_disc_long"].iloc[0])
     lien_dossier_discussion = (df_infos_disc["lien_dossier"].iloc[0])
     lien_note_discussion = (df_infos_disc["lien_note"].iloc[0])
+    lien_page_senat = (df_infos_disc["url_disc"].iloc[0])
     titre_partie = ""
-    ####id_partie = (df_infos_disc["id_partie"].iloc[0]) à corriger
 
     # Récupérer les infos sur les articles (vote, résumés)
     df_votes_articles = retrieve_info_articles(search)
@@ -71,14 +71,22 @@ def afficher_page(search):
         st.markdown(f"""<h1 style='text-align:center;'>Amendements liés au {titre_discussion}</h1>""",unsafe_allow_html=True)
 
     # Boutons
-    col_vide, col_buttons = st.columns([4, 1])
+    col_g,col_vide, col_d= st.columns([1,2,1])
 
-    with col_buttons:
-
-        if lien_note_discussion:
-            st.link_button("Lien vers la note du groupe",lien_note_discussion)
+    with col_g:
+        if lien_page_senat:
+            st.link_button("Lien vers la page du Sénat", lien_page_senat)
         if lien_dossier_discussion:
             st.link_button("Lien vers le dossier législatif",lien_dossier_discussion)
+        if lien_note_discussion:
+            st.link_button("Lien vers la note du groupe",lien_note_discussion)
+        else :
+            if st.button("Ajouter un lien vers la note du groupe"):
+                st.text_input("Coller ici le lien vers une note de groupe")
+                if st.button("Valider"):
+                    st.rerun
+
+    with col_d :
         if st.button("Lien vers la version «sans édition possible»",width="stretch"):
             st.query_params["discussion_choisie"] = search
             st.switch_page("pages/vue_seule_tab_amdts.py")
@@ -105,10 +113,6 @@ def afficher_page(search):
         afficher_pagination(page_actuelle, nb_pages, page_key, search, "haut")
 
     # Affichage
-    st.dataframe(df)
-    st.write(borne_min)
-    st.write(borne_max)
-        
     df_page = df[df["rank_bloc"].between(borne_min, borne_max)]
     st.header(titre_partie)
 

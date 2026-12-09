@@ -3,18 +3,19 @@
 import pandas as pd
 from pathlib import Path
 import sys
-import unicodedata
 import traceback
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT))
 
-from utils import get_db
+print(ROOT)
+
+from utils import *
 from fonctions.fonctions_scrapping_cleaning.fonctions_scrapping import get_hash
-from fonctions.upsert_bdd import upsert_df
+from fonctions.fonctions_bdd.upsert_bdd import upsert_df
 from fonctions.fonctions_propagation import ordonner_art
 
-from fonctions.init_discussion import fetch_content, fetch_articles_from_texte, fetch_articles_from_amdts, fetch_disc, define_rank_blocs, complete_blocs
+from fonctions.fonctions_bdd.init_discussion import fetch_content, fetch_articles_from_texte, fetch_articles_from_amdts, fetch_disc, define_rank_blocs, complete_blocs
 from fonctions.fonctions_scrapping_cleaning.fonctions_cleaning import normaliser_df_articles, abrev_article
 
 # Récupération des discussions actives
@@ -41,10 +42,11 @@ with get_db() as conn:
         try:
         ############### VÉRIFICATION DU HASH ###############
             actual_hash = get_hash(url_disc)
-#            if actual_hash == last_hash:
-#              print("Discussion à jour")
-#               continue
+            if actual_hash == last_hash:
+                print("Discussion à jour")
+                continue
             print("# Actualisation de la discussion")
+
         ############### VÉRIFICATION DU HASH ###############
 
             inputs = {
@@ -59,40 +61,15 @@ with get_db() as conn:
             updated_parties, updated_blocs, updated_ordre, updated_amdts, updated_raw = content
             print("# Contenu récupéré")
 
-            # Récupération des articles depuis le texte.
-            ##### with get_db() as conn: #### à supprimer a priori
-            if not updated_parties.empty:
-                upsert_df("parties",updated_parties,"id_partie", conn=conn)
-                print("# Parties actualisées")
-                    
-                # Désactive tous les amdts de la discussion
-                conn.execute("""
-                    UPDATE amdts
-                    SET is_active = 0
-                    WHERE id_bloc IN (
-                        SELECT id_bloc
-                        FROM blocs
-                        LEFT JOIN parties
-                        ON parties.id_partie = blocs.id_partie
-                        WHERE parties.id_disc = ?)""",
-                    (id_disc,))
-
-                # Réactiver les amendements toujours présents.
-                if not updated_amdts.empty:
-                    updated_amdts["is_active"] = 1
-                    upsert_df("amdts",updated_amdts, "id_amdt", conn=conn)
-                print(f"{len(updated_amdts)} amendements récupérés.")
-            
-                if not updated_ordre.empty:
-                    upsert_df("ordre_examen", updated_ordre, "id_amdt", conn=conn)
-                print("# Ordre actualisé")
-
             # Actualisation des articles
+            previous_nb_article = conn.execute(f"SELECT COUNT(id_article) FROM articles WHERE id_disc = '{id_disc}'").fetchone()[0]
+            
             updated_art_from_txt = fetch_articles_from_texte(id_disc, conn)
-
             print("# Articles from texte récupérés")
+
             updated_art_from_amdts = fetch_articles_from_amdts(content, id_disc, conn)
             print("# Articles from amdts récupérés")
+
             updated_art = pd.concat([updated_art_from_amdts, updated_art_from_txt],ignore_index=True)
 
             rank_art = ordonner_art(updated_art)
@@ -101,12 +78,48 @@ with get_db() as conn:
             updated_art = normaliser_df_articles(updated_art)
             updated_art["abrev"] = updated_art["article"].apply(lambda x : abrev_article(x))
             updated_art = updated_art[["id_disc","id_article", "rank_in_texte","article","lien_article","abrev"]]
-            print(f"{len(updated_art)} articles actualisés")
+
+            # A AFFINER
+            pd1 = set(updated_art["id_article"])
+            pd2 = set(pd.read_sql(f"SELECT id_article FROM articles WHERE id_disc = '{id_disc}'", conn)["id_article"])
+            diff = pd2.difference(pd1)
+            calcul = "ajouté(s)" if diff > 0 else "retiré(s)"
+            chgmt_articles = [chgmt_articles.append(item)for item in (updated_art["id_article"] - (pd.read_sql(f"SELECT id_article FROM articles WHERE id_disc = '{id_disc}'", conn)))]
+            upsert_df("articles", updated_art, "id_article", conn = conn)
+            print(f"Articles actualisés : ({len(updated_art) - previous_nb_article}) article(s) {calcul} : {chgmt_articles} ")
+
+            # Actualisation des parties
+            if not updated_parties.empty:
+                upsert_df("parties",updated_parties,"id_partie", conn=conn)
+                print("# Parties actualisées")
 
             # Actualisation des blocs
-            df_updated_ranks = define_rank_blocs(id_disc,conn)
-            complete_blocs(df_updated_ranks, conn)
-            print(f"# Blocs actualisés")
+            if not updated_blocs.empty :
+                upsert_df("blocs", updated_blocs, "id_bloc", conn=conn)
+                print("# Blocs actualisés")
+            
+            # Actualisation des amdts  
+            ## Désactive tous les amdts de la discussion
+            conn.execute("""
+                UPDATE amdts
+                SET is_active = 0
+                WHERE id_bloc IN (
+                    SELECT id_bloc
+                    FROM blocs
+                    LEFT JOIN parties
+                    ON parties.id_partie = blocs.id_partie
+                    WHERE parties.id_disc = ?)""",
+                (id_disc,))
+            
+            if not updated_amdts.empty:
+                updated_amdts["is_active"] = 1  # Réactiver les amendements toujours présents
+                upsert_df("amdts", updated_amdts, "id_amdt", conn=conn)
+                # afficher aussi les nouveaux et combien
+                print(f"{len(updated_amdts)} amendements récupérés.")
+        
+            if not updated_ordre.empty:
+                upsert_df("ordre_examen", updated_ordre, "id_amdt", conn=conn)
+                print("# Ordre actualisé")
 
             # Actualisation des avis : créer une ligne "en cours" pour les avis qui seront remplis par le script maj_avis.py
             # En commission, il n'y a rien à récupérer : pas besoin d'attendre le script d'avis
@@ -163,8 +176,8 @@ with get_db() as conn:
                 print("Aucun nouveau remplissage_article à initialiser.")
 
             # Cette opération intervient en dernier ainsi le hash n'est actualisé que si tout le reste a réussi.
-                upsert_df("discussion", updated_disc, "id_disc", conn=conn)
-
+            upsert_df("discussion", updated_disc, "id_disc", conn=conn)
+            raise RuntimeError("TEST : erreur volontaire")
             print(f"Discussion {id_disc} actualisée avec succès.")
 
         except Exception as e:

@@ -224,3 +224,8 @@ def retrieve_info_articles(id_disc : str) -> pd.DataFrame :
         conn,
         params=(id_disc,),)
     return(df_votes_articles)
+
+def retrieve_disc() -> pd.DataFrame :
+    with get_db as conn :
+        df_disc = pd.read_sql("""SELECT * FROM discussion """, conn)
+    return(df_disc)

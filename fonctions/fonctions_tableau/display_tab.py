@@ -3,7 +3,7 @@ import pandas as pd
 import streamlit as st
 from urllib.parse import urlsplit, urlunsplit, quote
 #from st_aggrid import AgGrid, GridOptionsBuilder, GridUpdateMode, DataReturnMode
-
+from streamlit_js_eval import streamlit_js_eval
 from fonctions.fonctions_tableau.fonctions_affichage import couleur_sort, couleur_parti, couleur_completion, couleur_ss_amdt
 
 OPTIONS = [
@@ -46,10 +46,9 @@ def put_modifications_into_session_state(base, data_editor_key, row_ids_amdt):
             if colonne in ["objet", "com", "proposition_vote_amdt"]:
                 entree[colonne] = valeur
 
-
 def editeur_stable(df, base, **kwargs) -> pd.DataFrame:
     """ Data editor qui conserve les modifications par id_amdt. Les modifications non sauvegardées restent propres à la session de chaque utilisateur."""
-
+    
     ss = st.session_state
     pending = ss.setdefault("pending_amdt", {})  # Initialiser un dict "pending_amdt" ou le récupère s'il existe
 
@@ -104,6 +103,13 @@ def appliquer_style(df):
 
 def display_tab(df: pd.DataFrame, article: str, id_partie: str) -> pd.DataFrame:
 
+    #largeur_ecran = streamlit_js_eval(
+    #    js_expressions="window.innerWidth",
+    #    key="largeur_ecran")
+
+    #largeur_restante = largeur_ecran - (70*7)-
+
+
     st.markdown(
     """<style>div[data-testid="stDataEditor"] [role="gridcell"] {
         padding: 8px 5px !important;}</style>""",
@@ -115,24 +121,24 @@ def display_tab(df: pd.DataFrame, article: str, id_partie: str) -> pd.DataFrame:
     df["amdt_lien_cliquable"] = [avec_libelle(u, l) for u, l in zip(df["lien_amdt"], df["amdt"])]
 
     df_edite = editeur_stable(df,
+                            width="stretch",
                             base=f"{id_partie}_{article}",
                             style_fn= appliquer_style,
                             row_height=row_height,
                             column_order=["article_lien_cliquable","amdt_lien_cliquable","nom_groupe","objet", "com", "avis_com","avis_gouv","proposition_vote_amdt","sort"],
                             column_config={
-                                    "article_lien_cliquable": st.column_config.LinkColumn("Article", display_text=r"[?&]lbl=([^&#]*)", width=80),
-                                    "amdt_lien_cliquable": st.column_config.LinkColumn("Amdt", display_text=r"[?&]lbl=([^&#]*)", width=80),
-                                    "nom_groupe": st.column_config.TextColumn("Auteur·rice",width=100),
-                                    "objet": st.column_config.TextColumn("Objet", width = 450),
-                                    "com": st.column_config.TextColumn("Com",width=300),
-                                    "avis_gouv": st.column_config.TextColumn("Avis gouv",width=90),
-                                    "avis_com": st.column_config.TextColumn("Avis com",width=90),
-                                    "proposition_vote_amdt": st.column_config.SelectboxColumn("Prop. vote",options=OPTIONS,width=100),
-                                    "sort": st.column_config.TextColumn("Sort",width=60),},
-                            disabled=["article","lien_article","amdt","lien_amdt","nom_groupe","avis_gouv","avis_com","sort"],
+                                    "article_lien_cliquable": st.column_config.LinkColumn("Article", display_text=r"[?&]lbl=([^&#]*)", width=70),
+                                    "amdt_lien_cliquable": st.column_config.LinkColumn("Amdt", display_text=r"[?&]lbl=([^&#]*)", width=70),
+                                    "nom_groupe": st.column_config.TextColumn("Auteur·rice",width=70),
+                                    "objet": st.column_config.TextColumn("Objet", width= 550),
+                                    "com": st.column_config.TextColumn("Com", width= 450),
+                                    "avis_gouv": st.column_config.TextColumn("Avis gouv",width = 70),
+                                    "avis_com": st.column_config.TextColumn("Avis com",width= 70),
+                                    "proposition_vote_amdt": st.column_config.SelectboxColumn("Prop. vote",options=OPTIONS,width= 70),
+                                    "sort": st.column_config.TextColumn("Sort",width= 70),},
+                            disabled=["article_lien_cliquable","amdt_lien_cliquable","amdt","lien_amdt","nom_groupe","avis_gouv","avis_com","sort"],
                             hide_index=True,
-                            height=hauteur_tab,
-                            width="content",)
+                            height=hauteur_tab,)
 
     return(df_edite)
 
@@ -227,8 +233,6 @@ def display_vote( est_additionnel: bool, dict_votes_articles: dict, id_article: 
                     # Valeur commune destinée à la sauvegarde
                     votes[id_article] = st.session_state[vote_commun_key]
 
-                    st.write("Pensez à sauvegarder ! 💾")
-
 
 def synchroniser_resume(id_article, key_source, toutes_les_cles):
     nouvelle_valeur = st.session_state[key_source]
@@ -298,13 +302,23 @@ def display_titre_resume_article(id_article: str, article: str, id_partie: str, 
         horizontal_alignment="center",
         vertical_alignment="center"
     ):
+        #st.markdown(
+        #    f"""
+        #    <div id="article-{id_article}-{id_partie}" class="titre-article"
+        #       style="display:flex; align-items:center; gap:8px;
+        #        font-size:24px; font-weight:600; margin:0; padding:0;">
+        #        <a class="ancre" href="#article-{id_article}-{id_partie}">🔗</a>
+        #        <span>{article}</span>
+        #    </div>
+        #    """,
+        #    unsafe_allow_html=True
+        #)
         st.markdown(
             f"""
             <div id="article-{id_article}-{id_partie}" class="titre-article"
                 style="display:flex; align-items:center; gap:8px;
                 font-size:24px; font-weight:600; margin:0; padding:0;">
-                <a class="ancre" href="#article-{id_article}-{id_partie}">🔗</a>
-                <span>{article}</span>
+                <a class="ancre" href="#article-{id_article}-{id_partie}">{article}</a>
             </div>
             """,
             unsafe_allow_html=True

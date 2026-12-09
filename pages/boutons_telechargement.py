@@ -1,6 +1,5 @@
 from fonctions.fonctions_tableau.get_tab_to_aff import retrieve_tab_to_aff
 import streamlit as st
-from fonctions.fonctions_pdf.exports import exporter_csv
 from fonctions.fonctions_pdf.pdf_generation import generer_content, generer_pdf
 import pandas as pd
 

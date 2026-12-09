@@ -23,6 +23,17 @@ tutoriel = st.Page("pages/tutoriel.py", title="Tutoriel")
 pg = st.navigation([accueil, creer_discussion, recherche, discussions, afficher_tab_amdts, vue_seule_tab_amdts, tutoriel
                     ])
 
+def load_css(file_name):
+    with open(file_name, encoding="utf-8") as f:
+        css = f.read()
+    st.markdown(
+        f"<style>{css}</style>",
+        unsafe_allow_html=True
+    )
+
+# Charger le CSS
+load_css("style.css")
+
 st.markdown(
     """
     <style>

@@ -82,6 +82,9 @@ def parsing_line(line):
 
         # 3ème cellule
         auteur =   cells[2].text.strip().replace("\t","").replace("\n","").title()
+        if auteur == "Le Gouvernement" :
+              auteur = "Gouvernement"
+              
         try :
                 lien_auteur = "https:" + (cells[2].find('a').get("href").replace("senfic/","senateur/"))
         except:

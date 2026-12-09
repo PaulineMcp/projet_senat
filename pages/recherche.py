@@ -10,7 +10,7 @@ import sys
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from utils import get_conn
+from utils import *
 
 ###############     PAGE        ###############
         
@@ -29,26 +29,25 @@ with col_centre :
                 st.session_state["recherche_active"] = True
         
         if st.session_state.get("recherche_active") and recherche:
-            conn = get_conn()
-            result_recherche = pd.read_sql(
-                """
-                SELECT *
-                FROM discussion
-                WHERE titre_disc_long LIKE ?
-                """,
-                conn,
-                params=(f"%{recherche}%",),
-            )
-            conn.close()
+            with get_db() as conn :
+                result_recherche = pd.read_sql(
+                    """
+                    SELECT *
+                    FROM discussion
+                    WHERE titre_disc_long LIKE ?
+                    """,
+                    conn,
+                    params=(f"%{recherche}%",),
+                )
 
-            if result_recherche.empty:
-                st.info("Aucun résultat")
+                if result_recherche.empty:
+                    st.info("Aucun résultat")
 
-            for _, ligne in result_recherche.iterrows():
-                if st.button(ligne["titre_disc_long"], key=f"{ligne["id_disc"]}"):
-                    st.query_params["discussion_choisie"] = ligne["id_disc"]
-                    st.switch_page("pages/afficher_tab_amdts.py",
-                           query_params={"discussion_choisie": str(ligne["id_disc"])})  
+                for _, ligne in result_recherche.iterrows():
+                    if st.button(ligne["titre_disc_long"], key=f"{ligne["id_disc"]}"):
+                        st.query_params["discussion_choisie"] = ligne["id_disc"]
+                        st.switch_page("pages/afficher_tab_amdts.py",
+                            query_params={"discussion_choisie": str(ligne["id_disc"])})  
 
         # Suite aux résultats de la recherche
         st.space("large")
