@@ -83,8 +83,10 @@ with get_db() as conn:
             pd1 = set(updated_art["id_article"])
             pd2 = set(pd.read_sql(f"SELECT id_article FROM articles WHERE id_disc = '{id_disc}'", conn)["id_article"])
             diff = pd2.difference(pd1)
-            calcul = "ajouté(s)" if diff > 0 else "retiré(s)"
-            chgmt_articles = [chgmt_articles.append(item)for item in (updated_art["id_article"] - (pd.read_sql(f"SELECT id_article FROM articles WHERE id_disc = '{id_disc}'", conn)))]
+            calcul = "ajouté(s)" if len(diff) > 0 else "retiré(s)"
+            print(calcul)
+            if diff != 0 :
+                chgmt_articles = [chgmt_articles.append(item)for item in diff]
             upsert_df("articles", updated_art, "id_article", conn = conn)
             print(f"Articles actualisés : ({len(updated_art) - previous_nb_article}) article(s) {calcul} : {chgmt_articles} ")
 
@@ -177,7 +179,6 @@ with get_db() as conn:
 
             # Cette opération intervient en dernier ainsi le hash n'est actualisé que si tout le reste a réussi.
             upsert_df("discussion", updated_disc, "id_disc", conn=conn)
-            raise RuntimeError("TEST : erreur volontaire")
             print(f"Discussion {id_disc} actualisée avec succès.")
 
         except Exception as e:

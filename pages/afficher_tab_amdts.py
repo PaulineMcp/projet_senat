@@ -45,6 +45,8 @@ def afficher_page(search):
     lien_note_discussion = (df_infos_disc["lien_note"].iloc[0])
     lien_page_senat = (df_infos_disc["url_disc"].iloc[0])
     titre_partie = ""
+    status = "Actif" if df_infos_disc["is_archived"].iloc[0] == 1 else "Archivé"
+    color_status = "#347F76" if df_infos_disc["is_archived"].iloc[0] == 1 else "c7c4bd"
 
     # Récupérer les infos sur les articles (vote, résumés)
     df_votes_articles = retrieve_info_articles(search)
@@ -67,9 +69,10 @@ def afficher_page(search):
     votes = st.session_state["pending_votes"]
 
     # Titre
-    with st.container():
-        st.markdown(f"""<h1 style='text-align:center;'>Amendements liés au {titre_discussion}</h1>""",unsafe_allow_html=True)
-
+    with st.container(horizontal_alignment="center"):
+        st.markdown(f"<h1 style='text-align:center;'>Amendements liés au {titre_discussion}</h1>",unsafe_allow_html=True)
+        st.markdown(f"<div style='text-align:center;'><span style='text-align:center; background-color : {color_status}; padding:0.3rem 0.9rem; border-radius:999px; font-size: 20px;' width='200'>{status}</span></div>", unsafe_allow_html=True,)
+    st.space("medium")
     # Boutons
     col_g,col_vide, col_d= st.columns([1,2,1])
 
@@ -80,11 +83,8 @@ def afficher_page(search):
             st.link_button("Lien vers le dossier législatif",lien_dossier_discussion)
         if lien_note_discussion:
             st.link_button("Lien vers la note du groupe",lien_note_discussion)
-        else :
-            if st.button("Ajouter un lien vers la note du groupe"):
-                st.text_input("Coller ici le lien vers une note de groupe")
-                if st.button("Valider"):
-                    st.rerun
+        if st.button("Modifier le tableau"):
+            print("A Faire")
 
     with col_d :
         if st.button("Lien vers la version «sans édition possible»",width="stretch"):

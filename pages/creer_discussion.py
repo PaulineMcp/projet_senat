@@ -17,7 +17,7 @@ from fonctions.fonctions_bdd.init_discussion import init_remplissage_amdts, init
 # Formulaire
 col_gauche, col_centre, col_droite = st.columns([1,3,1])
 with col_centre :
-    st.title("Création d'un nouveau tableau")
+    st.markdown("<h1 style='text-align: center; '>Créer un nouveau tableau</h1>",unsafe_allow_html=True,)
     with st.form("my_form"):
         titre = st.text_input("Titre du PJL ou de la PPL", placeholder="exemple : PPL régime d'indemnisation des catastrophes naturelles")
         url_disc = st.text_input("Lien vers la page amendements", placeholder="exemple : https://www.senat.fr/amendements/commissions/2025-2026/689/liste_discussion.html")
@@ -105,9 +105,8 @@ with col_centre :
                         traceback.print_exc()
                         st.error("Une erreur est survenue. Aucune modification n'a été enregistrée.")
              
-    st.space("large")
+    st.space("small")
 
-    col_gauche, col_bouton = st.columns([1.7,1])
-    with col_bouton:
-        if st.button("Voir la liste des tableaux déjà créés", width="stretch"):
+    with st.container(horizontal=True, horizontal_alignment="right"):
+        if st.button("Voir la liste des tableaux déjà créés", width="content"):
             st.switch_page("pages/liste_discussions.py")

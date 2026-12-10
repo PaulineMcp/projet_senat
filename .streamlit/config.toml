@@ -3,8 +3,9 @@ toolbarMode = "minimal"
 showSidebarNavigation = false
 [theme]
 base = "light"
-primaryColor = "#347F76"
+primaryColor = "#982c0b"
+greenColor = "#347F76"
 backgroundColor = "#c7c4bd"
-secondaryBackgroundColor = "#E7E5DE"
+secondaryBackgroundColor = "#dbd8d0"
 textColor = "#283B46"
 borderColor = "#1c2b2e"

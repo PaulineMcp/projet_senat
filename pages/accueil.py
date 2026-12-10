@@ -37,11 +37,8 @@ with col_centre :
                     st.switch_page("pages/liste_discussions.py")
 
     st.space("large")
-    with st.container():
-        col1, col2,col3 = st.columns([1,1,1])
-        with col2:
-            with st.container(horizontal= True, vertical_alignment="center"):
-                st.write("Besoin d'aide ?")
-                if st.button("Voir le tutoriel", width="stretch") :
-                                st.switch_page("pages/tutoriel.py")
+    with st.container(horizontal=True, width=800, horizontal_alignment="center", vertical_alignment="center"):
+            st.write("Besoin d'aide ?")
+            if st.button("Voir le tutoriel") :
+                            st.switch_page("pages/tutoriel.py")
             

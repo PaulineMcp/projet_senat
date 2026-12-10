@@ -14,18 +14,15 @@ from utils import *
 
 ###############     PAGE        ###############
         
-col_gauche, col_centre, col_droite = st.columns([1,2,1])
+col_gauche, col_centre, col_droite = st.columns([1,3,1])
 with col_centre :
     with st.container(vertical_alignment = "center", border = True):
-        
-        st.title("Rechercher une discussion")
 
-        col1, col2 = st.columns(2, vertical_alignment="bottom")
+        st.markdown("<h1 style='text-align: center;'>Rechercher une discussion</h1>", unsafe_allow_html=True)
 
-        with col1:
+        with st.container(horizontal=True, vertical_alignment="bottom") : 
             recherche = st.text_input("Recherche un PJL mot clé", placeholder="Mot-clé : agriculture, finance, écologie...", label_visibility = "hidden")
-        with col2:
-            if st.button("Rechercher"):
+            if st.button("Rechercher", shortcut = "Enter"):
                 st.session_state["recherche_active"] = True
         
         if st.session_state.get("recherche_active") and recherche:
@@ -49,16 +46,14 @@ with col_centre :
                         st.switch_page("pages/afficher_tab_amdts.py",
                             query_params={"discussion_choisie": str(ligne["id_disc"])})  
 
-        # Suite aux résultats de la recherche
-        st.space("large")
-        st.write("Vous n'avez pas trouvé le tableau que vous cherchez ?")
+    # Suite aux résultats de la recherche
+    st.space("large")
+    with st.container() :
+        st.markdown("<p style='text-align: center;'>Vous n'avez pas trouvé le tableau que vous cherchez ?</p>",unsafe_allow_html=True,)
         col1, col2, col3 = st.columns([2, 1, 5], gap="small")
-        with col1:
+        with st.container(horizontal=True, vertical_alignment="center",horizontal_alignment="center"):
             if st.button("Créer le tableau"):
                 st.switch_page("pages/creer_discussion.py")
-        with col2:
             st.write("ou")
-        with col3:
             if st.button("Voir tous les tableaux déjà ajoutés"):
                 st.switch_page("pages/liste_discussions.py")
-
