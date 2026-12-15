@@ -4,7 +4,6 @@ import streamlit as st
 from urllib.parse import urlsplit, urlunsplit, quote
 from urllib.parse import urlencode
 #from st_aggrid import AgGrid, GridOptionsBuilder, GridUpdateMode, DataReturnMode
-from streamlit_js_eval import streamlit_js_eval
 from fonctions.fonctions_tableau.fonctions_affichage import couleur_sort, couleur_parti, couleur_completion, couleur_ss_amdt
 
 OPTIONS = [
@@ -105,13 +104,6 @@ def appliquer_style(df):
         )
 
 def display_tab(df: pd.DataFrame, article: str, id_partie: str) -> pd.DataFrame:
-
-    #largeur_ecran = streamlit_js_eval(
-    #    js_expressions="window.innerWidth",
-    #    key="largeur_ecran")
-
-    #largeur_restante = largeur_ecran - (70*7)-
-
 
     st.markdown(
     """<style>div[data-testid="stDataEditor"] [role="gridcell"] {
