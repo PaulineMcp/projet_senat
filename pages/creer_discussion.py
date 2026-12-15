@@ -93,7 +93,7 @@ with col_centre :
                             init_ordre(content, conn = conn)
                             df = define_rank_blocs(id_disc,conn) # définit le rank d'affichage et la page
                             complete_blocs(df, conn)
-                            #init_avis(id_disc, conn=conn)
+                            init_avis(id_disc, conn=conn)
                             init_remplissage_amdts(id_disc, conn=conn)
                             init_remplissage_articles(id_disc, conn=conn)
                         st.success("Enregistré")
