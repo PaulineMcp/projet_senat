@@ -4,21 +4,22 @@ import pandas as pd
 import re
 import numpy as np
 
+#def afficher_pagination(page_actuelle, nb_pages, page_key, search, position):
+#
+#    with st.container(horizontal=True, horizontal_alignment="center", vertical_alignment="center"):
+#        for n in range(1, nb_pages + 1):
+#            if st.button(str(n), key=f"page-{search}-{position}-{n}", type="primary" if page_actuelle == n else "secondary"):
+#                st.session_state[page_key] = n
+#                st.rerun()
+
 def afficher_pagination(page_actuelle, nb_pages, page_key, search, position):
-
-    with st.container(
-        horizontal=True,
-        horizontal_alignment="center",
-        vertical_alignment="center"
-    ):
-        for page in range(1, nb_pages + 1):
-
-            if st.button(
-                str(page),
-                key=f"page-{search}-{position}-{page}",
-                type="primary" if page_actuelle == page else "secondary"
-            ):
-                st.session_state[page_key] = page
+    with st.container(horizontal=True, horizontal_alignment="center", vertical_alignment="center"):
+        for n in range(1, nb_pages + 1):
+            if st.button(str(n), key=f"page-{search}-{position}-{n}",
+                         type="primary" if page_actuelle == n else "secondary"):
+                st.session_state[page_key] = n
+                if position == "bas":
+                    st.session_state["scroll_haut"] = True
                 st.rerun()
 
 def get_nb_pages(nb_bloc: int) -> int:
@@ -29,19 +30,19 @@ def get_nb_pages(nb_bloc: int) -> int:
 
     return math.ceil(nb_bloc / 5)
 
-def get_borne_min(page: int) -> int:
-    """Retourne le premier numéro de bloc global de la page."""
-    borne_min = ((page - 1) * 5) + 1
-    if borne_min == 1:
-        borne_min = -1
-    return borne_min
+#def get_borne_min(page: int) -> int:
+#    """Retourne le premier numéro de bloc global de la page."""
+#    borne_min = ((page - 1) * 5) + 1
+#    if borne_min == 1:
+#        borne_min = -1
+#    return borne_min
 
-def get_borne_max(borne_min : int) -> int :
-    if borne_min == -1:
-        borne_max = 5
-    else :
-        borne_max = borne_min + 4
-    return(borne_max)
+#def get_borne_max(borne_min : int) -> int :
+#    if borne_min == -1:
+#        borne_max = 5
+#    else :
+#        borne_max = borne_min + 4
+#    return(borne_max)
 
 def extract_digits(txt: str) -> int | None:
     """Extraire les chiffres d'un id_article"""

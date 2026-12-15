@@ -84,16 +84,16 @@ with col_centre :
                         with get_db() as conn:
 
                             # Récupérer le contenu
-                            init_disc(url_disc, inputs, conn=conn) # OK
+                            init_disc(url_disc, inputs, conn=conn)
                             content = fetch_content(id_disc, conn=conn)
-                            init_articles(id_disc, content, conn = conn) # OK
-                            init_parties(content, conn = conn) # OK
+                            init_articles(id_disc, content, conn = conn) # PB
+                            init_parties(content, conn = conn)
                             init_blocs(content, conn = conn)
                             init_amdts(content, conn = conn)
                             init_ordre(content, conn = conn)
-                            df = define_rank_blocs(id_disc,conn)
+                            df = define_rank_blocs(id_disc,conn) # définit le rank d'affichage et la page
                             complete_blocs(df, conn)
-                            init_avis(id_disc, conn=conn)
+                            #init_avis(id_disc, conn=conn)
                             init_remplissage_amdts(id_disc, conn=conn)
                             init_remplissage_articles(id_disc, conn=conn)
                         st.success("Enregistré")

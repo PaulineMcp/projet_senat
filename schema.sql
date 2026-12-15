@@ -10,14 +10,25 @@ CREATE TABLE discussion(
     lien_note TEXT DEFAULT '',
     lien_dossier TEXT DEFAULT '',
     url_txt TEXT,
-    is_archived INT DEFAULT 0
+    is_active INT DEFAULT 1
+);
+
+CREATE TABLE articles(
+    id_disc TEXT REFERENCES discussion(id_disc) ON DELETE CASCADE,
+    id_article TEXT PRIMARY KEY,
+    rank_in_texte INT,
+    article TEXT,
+    lien_article TEXT,
+    abrev TEXT, 
+    is_active INT
 );
 
 CREATE TABLE parties(
     id_partie TEXT PRIMARY KEY,
     id_disc TEXT NOT NULL REFERENCES discussion(id_disc) ON DELETE CASCADE,
     titre_partie TEXT NOT NULL,
-    ordre_partie INT NOT NULL
+    ordre_partie INT NOT NULL,
+    is_active INT DEFAULT 1
 );
 
 CREATE TABLE blocs(
@@ -28,7 +39,8 @@ CREATE TABLE blocs(
     occur INT,
     rank_bloc INT NOT NULL,
     is_last INT,
-    is_active INT
+    is_active INT DEFAULT 1,
+    page INT
 );
 
 CREATE TABLE amdts(
@@ -48,14 +60,7 @@ CREATE TABLE ordre_examen(
     ordre_examen INT NOT NULL
 );
 
-CREATE TABLE articles(
-    id_disc TEXT REFERENCES discussion(id_disc) ON DELETE CASCADE,
-    id_article TEXT PRIMARY KEY,
-    rank_in_texte INT,
-    article TEXT,
-    lien_article TEXT,
-    abrev TEXT
-);
+
 
 CREATE TABLE avis(
     id_amdt TEXT PRIMARY KEY REFERENCES amdts(id_amdt) ON DELETE CASCADE,

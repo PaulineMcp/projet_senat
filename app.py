@@ -9,6 +9,79 @@ def initialiser_db():
         conn.execute("PRAGMA foreign_keys = ON")
 st.set_page_config(layout="wide")
 
+import streamlit as st
+import streamlit.components.v1 as components
+
+
+
+def scroll_to_anchor():
+    st.iframe(
+        """
+        <script>
+        const parentWindow = window.parent;
+        const parentDocument = parentWindow.document;
+
+        let lastHash = "";
+
+        function scrollToAnchor() {
+            const hash = parentWindow.location.hash;
+
+            if (!hash) return;
+
+            const id = decodeURIComponent(hash.substring(1));
+            const element = parentDocument.getElementById(id);
+
+            if (element) {
+                element.scrollIntoView({
+                    behavior: "smooth",
+                    block: "start"
+                });
+            }
+        }
+
+        // Détecter les changements d'URL
+        parentWindow.addEventListener("hashchange", () => {
+            lastHash = parentWindow.location.hash;
+            setTimeout(scrollToAnchor, 100);
+        });
+
+        // Surveiller les modifications du DOM de Streamlit
+        const observer = new MutationObserver(() => {
+            const hash = parentWindow.location.hash;
+
+            if (hash && hash !== lastHash) {
+                lastHash = hash;
+                scrollToAnchor();
+            } else if (hash) {
+                scrollToAnchor();
+            }
+        });
+
+        observer.observe(parentDocument.body, {
+            childList: true,
+            subtree: true
+        });
+
+        // Premier chargement
+        lastHash = parentWindow.location.hash;
+
+        let attempts = 0;
+
+        const interval = setInterval(() => {
+            scrollToAnchor();
+            attempts++;
+
+            if (attempts >= 40) {
+                clearInterval(interval);
+            }
+        }, 250);
+
+        </script>
+        """,
+        height=1
+    )
+
+scroll_to_anchor()
 # Initialisation de la base de données
 initialiser_db()
 
@@ -33,6 +106,8 @@ def load_css(file_name):
 
 # Charger le CSS
 load_css("style.css")
+
+
 
 st.markdown(
     """

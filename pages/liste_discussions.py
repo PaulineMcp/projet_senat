@@ -36,9 +36,9 @@ with st.container(horizontal_alignment="center") :
                     if st.button(ligne["titre_disc_long"], key=f"{ligne["id_disc"]}"):
                         st.query_params["discussion_choisie"] = ligne["id_disc"]
                         st.switch_page("pages/afficher_tab_amdts.py",
-                                    query_params={"discussion_choisie": str(ligne["id_disc"])})
+                                    query_params={"discussion_choisie": str(ligne["id_disc"]), "page_choisie": 1}),
                     with st.container(horizontal=True, gap = None, width="content"): 
-                        if st.toggle("archivage", key=f"toggle-{ligne["id_disc"]}", label_visibility = "hidden", value = ligne["is_archived"],width=40) :
+                        if st.toggle("archivage", key=f"toggle-{ligne["id_disc"]}", label_visibility = "hidden", value = ligne["is_active"],width=40) :
                             change_active_disc(ligne["id_disc"], 1)
                             st.write("Discussion active")
                         else :

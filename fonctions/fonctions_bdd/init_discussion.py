@@ -25,6 +25,7 @@ import unicodedata
 import time
 import pandas as pd
 import numpy as np
+import math
 
 
 
@@ -62,7 +63,7 @@ def fetch_disc(url: str, inputs: dict) -> pd.DataFrame:
         "lien_note": inputs["lien_note"].strip(),
         "lien_dossier": inputs["lien_dossier"].strip(),
         "url_txt": inputs["url_txt"],
-        "is_archived": 0
+        "is_active": 1
     }]
 
     df = pd.DataFrame(disc)
@@ -93,7 +94,7 @@ def fetch_content(id_disc: str, conn=None):
     df_raw = pd.DataFrame(columns=["article","lien_article","amdt","lien_amdt","auteur","url_senateur","sort"])
     df_ordre = pd.DataFrame(columns=["id_amdt","ordre_examen"])
     df_amdts = pd.DataFrame(columns=["id_amdt","id_bloc","amdt", "is_ss_amdt", "lien_amdt", "auteur", "url_senateur", "sort", "is_active"])
-    df_blocs = pd.DataFrame(columns=["id_bloc", "id_partie","id_article","article","is_artificiel","occur","rank_bloc","is_last","is_active"])
+    df_blocs = pd.DataFrame(columns=["id_bloc", "id_partie","id_article","article","is_artificiel","occur","rank_bloc","is_last","is_active","page"])
 
     ############### DISCUSSION AVEC UNE SEULE PARTIE ###############
 
@@ -104,7 +105,8 @@ def fetch_content(id_disc: str, conn=None):
             "id_partie": id_disc + "-p1",
             "id_disc": id_disc,
             "titre_partie": "Première et unique partie",
-            "ordre_partie": 1 })
+            "ordre_partie": 1,
+            "is_active" : 1 })
 
         tbody = soup.find("tbody")
 
@@ -139,7 +141,8 @@ def fetch_content(id_disc: str, conn=None):
                 "id_partie": id_disc + "-p" + str(ordre),
                 "id_disc": id_disc,
                 "titre_partie": titre.capitalize(),
-                "ordre_partie": ordre
+                "ordre_partie": ordre,
+                "is_active" : 1
             })
 
             tbody = table.find("tbody")
@@ -267,6 +270,7 @@ def init_articles(id_disc: str, content, conn=None) -> None:
     df_art_from_amdts = fetch_articles_from_amdts(content, id_disc)
     df_art_from_txt = fetch_articles_from_texte(id_disc, conn=conn)
     df = pd.concat([df_art_from_amdts, df_art_from_txt], ignore_index=True)
+    df["is_active"] = 1
 
     # Ordonne les articles dans l'ordre
     ## Index
@@ -277,7 +281,7 @@ def init_articles(id_disc: str, content, conn=None) -> None:
     df["id_disc"] = id_disc
     df = normaliser_df_articles(df)
     df["abrev"] = df["article"].apply(lambda x : abrev_article(x))
-    df = df[["id_disc","id_article", "rank_in_texte","article","lien_article","abrev"]]
+    df = df[["id_disc","id_article", "rank_in_texte","article","lien_article","abrev","is_active"]]
 
     if not df.empty:
         upsert_df("articles", df, "id_article", conn=conn)
@@ -472,11 +476,12 @@ def define_rank_blocs(id_disc,conn = None) :
     
     df_blocs_total_complete["is_last"] = (~df_blocs_total_complete["id_article"].duplicated(keep="last")).astype(int)
     df_blocs_total_complete = df_blocs_total_complete.sort_values(["rank_bloc","rank_in_texte"])
-    # On réécris rank_bloc
+    # On réécrit rank_bloc
     df_blocs_total_complete["rank_bloc"] = range(1,len(df_blocs_total_complete)+1, 1)
+    # On calcule les pages
+    df_blocs_total_complete["page"] = df_blocs_total_complete["rank_bloc"].apply(lambda x : (math.floor(x/5)) + 1 if x > 0 else 1)
 
-    df_blocs = df_blocs_total_complete[["id_bloc","id_partie","id_article","is_artificiel","occur","rank_bloc","is_last", "is_active"]]
-
+    df_blocs = df_blocs_total_complete[["id_bloc","id_partie","id_article","is_artificiel","occur","rank_bloc","is_last", "is_active", "page"]]
     return(df_blocs)
 
 def complete_blocs(df_updated_ranks, conn = None):

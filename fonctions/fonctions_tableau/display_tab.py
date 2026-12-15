@@ -2,6 +2,7 @@
 import pandas as pd
 import streamlit as st
 from urllib.parse import urlsplit, urlunsplit, quote
+from urllib.parse import urlencode
 #from st_aggrid import AgGrid, GridOptionsBuilder, GridUpdateMode, DataReturnMode
 from streamlit_js_eval import streamlit_js_eval
 from fonctions.fonctions_tableau.fonctions_affichage import couleur_sort, couleur_parti, couleur_completion, couleur_ss_amdt
@@ -19,7 +20,9 @@ def avec_libelle(url, libelle):
     p = urlsplit(url)
     sep = "&" if p.query else ""
     query = f"{p.query}{sep}lbl={quote(libelle, safe='')}"
+    
     return urlunsplit((p.scheme, p.netloc, p.path, query, p.fragment))
+
 
 def put_modifications_into_session_state(base, data_editor_key, row_ids_amdt):
     """Récupère les modifications du data_editor et les stocke par id_amdt."""
@@ -120,6 +123,7 @@ def display_tab(df: pd.DataFrame, article: str, id_partie: str) -> pd.DataFrame:
     df["article_lien_cliquable"] = [avec_libelle(u, l) for u, l in zip(df["lien_article"], df["abrev"])]
     df["amdt_lien_cliquable"] = [avec_libelle(u, l) for u, l in zip(df["lien_amdt"], df["amdt"])]
 
+    
     df_edite = editeur_stable(df,
                             width="stretch",
                             base=f"{id_partie}_{article}",
@@ -127,21 +131,20 @@ def display_tab(df: pd.DataFrame, article: str, id_partie: str) -> pd.DataFrame:
                             row_height=row_height,
                             column_order=["article_lien_cliquable","amdt_lien_cliquable","nom_groupe","objet", "com", "avis_com","avis_gouv","proposition_vote_amdt","sort"],
                             column_config={
-                                    "article_lien_cliquable": st.column_config.LinkColumn("Article", display_text=r"[?&]lbl=([^&#]*)", width=70),
-                                    "amdt_lien_cliquable": st.column_config.LinkColumn("Amdt", display_text=r"[?&]lbl=([^&#]*)", width=70),
-                                    "nom_groupe": st.column_config.TextColumn("Auteur·rice",width=70),
-                                    "objet": st.column_config.TextColumn("Objet", width= 550),
-                                    "com": st.column_config.TextColumn("Com", width= 450),
-                                    "avis_gouv": st.column_config.TextColumn("Avis gouv",width = 70),
-                                    "avis_com": st.column_config.TextColumn("Avis com",width= 70),
-                                    "proposition_vote_amdt": st.column_config.SelectboxColumn("Prop. vote",options=OPTIONS,width= 70),
+                                    "article_lien_cliquable": st.column_config.LinkColumn("Article", display_text=r"[?&]lbl=([^&#]*)", width=80),
+                                    "amdt_lien_cliquable": st.column_config.LinkColumn("Amdt", display_text=r"[?&]lbl=([^&#]*)", width=80),
+                                    "nom_groupe": st.column_config.TextColumn("Auteur·rice",width=80),
+                                    "objet": st.column_config.TextColumn("Objet", width= 450),
+                                    "com": st.column_config.TextColumn("Com", width= 350),
+                                    "avis_gouv": st.column_config.TextColumn("Avis gouv",width = 90),
+                                    "avis_com": st.column_config.TextColumn("Avis com",width= 90),
+                                    "proposition_vote_amdt": st.column_config.SelectboxColumn("Prop. vote",options=OPTIONS,width= 120),
                                     "sort": st.column_config.TextColumn("Sort",width= 70),},
                             disabled=["article_lien_cliquable","amdt_lien_cliquable","amdt","lien_amdt","nom_groupe","avis_gouv","avis_com","sort"],
                             hide_index=True,
                             height=hauteur_tab,)
 
     return(df_edite)
-
 
 def synchroniser_vote(id_article, key_source, toutes_les_cles):
     """ Synchronise les selectbox d'un même article."""
@@ -153,7 +156,6 @@ def synchroniser_vote(id_article, key_source, toutes_les_cles):
         if key != key_source:
             st.session_state[key] = nouvelle_valeur
 
-
 def display_vote( est_additionnel: bool, dict_votes_articles: dict, id_article: str, article: str, votes: dict, id_partie: str):
 
     if not est_additionnel:
@@ -163,76 +165,71 @@ def display_vote( est_additionnel: bool, dict_votes_articles: dict, id_article: 
         col_vote, col_droite = st.columns(2)
 
         with col_vote:
-            with st.container(horizontal=True):
+            with st.container(horizontal=True, vertical_alignment="center"):
+                with st.container(horizontal=True, width= "content"):
+                    st.write(f"Vote sur {article}")
 
-                st.write(f"Vote sur {article}")
+                # Une clé distincte par occurrence
+                key = f"vote_{id_article}_{id_partie}"
 
-                col_gauche, col_droite = st.columns([1, 1])
+                # Clés communes
+                vote_commun_key = f"vote_commun_{id_article}"
+                db_key = f"dernier_vote_db_{id_article}"
+                cles_key = f"cles_vote_{id_article}"
 
-                with col_gauche:
+                # Valeur enregistrée dans SQLite
+                vote_db = dict_votes_articles.get(id_article)
 
-                    # Une clé distincte par occurrence
-                    key = f"vote_{id_article}_{id_partie}"
+                # Initialisation de la liste des widgets
+                if cles_key not in st.session_state:
+                    st.session_state[cles_key] = []
 
-                    # Clés communes
-                    vote_commun_key = f"vote_commun_{id_article}"
-                    db_key = f"dernier_vote_db_{id_article}"
-                    cles_key = f"cles_vote_{id_article}"
+                # Initialisation ou actualisation du vote commun
+                if vote_commun_key not in st.session_state:
+                    st.session_state[vote_commun_key] = vote_db
+                    st.session_state[db_key] = vote_db
 
-                    # Valeur enregistrée dans SQLite
-                    vote_db = dict_votes_articles.get(id_article)
-
-                    # Initialisation de la liste des widgets
-                    if cles_key not in st.session_state:
-                        st.session_state[cles_key] = []
-
-                    # Initialisation ou actualisation du vote commun
-                    if vote_commun_key not in st.session_state:
-                        st.session_state[vote_commun_key] = vote_db
-                        st.session_state[db_key] = vote_db
-
-                    else:
-                        ancien_vote_db = st.session_state.get(
-                            db_key, vote_db
-                        )
-
-                        vote_local = st.session_state[vote_commun_key]
-
-                        # Actualisation depuis SQLite uniquement si
-                        # aucune modification locale n'est en attente
-                        if vote_local == ancien_vote_db:
-                            st.session_state[vote_commun_key] = vote_db
-
-                        st.session_state[db_key] = vote_db
-
-                    # Enregistrement de cette occurrence
-                    if key not in st.session_state[cles_key]:
-                        st.session_state[cles_key].append(key)
-
-                    # Initialisation avant création du widget
-                    if key not in st.session_state:
-                        st.session_state[key] = st.session_state[
-                            vote_commun_key
-                        ]
-
-                    votes[id_article] = st.selectbox(
-                        f"vote-{id_article}-{id_partie}",
-                        OPTIONS,
-                        index=None,
-                        placeholder="Sélectionner un vote",
-                        key=key,
-                        label_visibility="collapsed",
-                        on_change=synchroniser_vote,
-                        args=(
-                            id_article,
-                            key,
-                            st.session_state[cles_key].copy()
-                        )
+                else:
+                    ancien_vote_db = st.session_state.get(
+                        db_key, vote_db
                     )
 
-                    # Valeur commune destinée à la sauvegarde
-                    votes[id_article] = st.session_state[vote_commun_key]
+                    vote_local = st.session_state[vote_commun_key]
 
+                    # Actualisation depuis SQLite uniquement si
+                    # aucune modification locale n'est en attente
+                    if vote_local == ancien_vote_db:
+                        st.session_state[vote_commun_key] = vote_db
+
+                    st.session_state[db_key] = vote_db
+
+                # Enregistrement de cette occurrence
+                if key not in st.session_state[cles_key]:
+                    st.session_state[cles_key].append(key)
+
+                # Initialisation avant création du widget
+                if key not in st.session_state:
+                    st.session_state[key] = st.session_state[
+                        vote_commun_key
+                    ]
+
+                votes[id_article] = st.selectbox(
+                    f"vote-{id_article}-{id_partie}",
+                    OPTIONS,
+                    index=None,
+                    placeholder="Sélectionner un vote",
+                    key=key,
+                    label_visibility="collapsed",
+                    on_change=synchroniser_vote,
+                    args=(
+                        id_article,
+                        key,
+                        st.session_state[cles_key].copy()
+                    )
+                )
+
+                # Valeur commune destinée à la sauvegarde
+                votes[id_article] = st.session_state[vote_commun_key]
 
 def synchroniser_resume(id_article, key_source, toutes_les_cles):
     nouvelle_valeur = st.session_state[key_source]
@@ -248,7 +245,7 @@ def synchroniser_resume(id_article, key_source, toutes_les_cles):
             st.session_state[key] = nouvelle_valeur
 
 
-def display_titre_resume_article(id_article: str, article: str, id_partie: str, dict_resumes: dict, resumes: dict):
+def display_titre_resume_article(id_article: str, article: str, id_partie: str, id_bloc : str, dict_resumes: dict, resumes: dict, page_actuelle : str, search : str):
     id_article = str(id_article)
     id_partie = str(id_partie)
 
@@ -302,27 +299,18 @@ def display_titre_resume_article(id_article: str, article: str, id_partie: str, 
         horizontal_alignment="center",
         vertical_alignment="center"
     ):
-        #st.markdown(
-        #    f"""
-        #    <div id="article-{id_article}-{id_partie}" class="titre-article"
-        #       style="display:flex; align-items:center; gap:8px;
-        #        font-size:24px; font-weight:600; margin:0; padding:0;">
-        #        <a class="ancre" href="#article-{id_article}-{id_partie}">🔗</a>
-        #        <span>{article}</span>
-        #    </div>
-        #    """,
-        #    unsafe_allow_html=True
-        #)
+
+        div_id = f"bloc-{id_bloc}"
+        #anchor_link = f"?discussion_choisie={search}&page-choisie={page_actuelle}"
+
         st.markdown(
             f"""
-            <div id="article-{id_article}-{id_partie}" class="titre-article"
+            <div id="{div_id}" class="titre-article"
                 style="display:flex; align-items:center; gap:8px;
-                font-size:24px; font-weight:600; margin:0; padding:0;">
-                <a class="ancre" href="#article-{id_article}-{id_partie}">{article}</a>
+                        font-size:24px; font-weight:600; margin:0; padding:0;">
+                <a class="ancre" href=#{div_id}>{article}</a>
             </div>
-            """,
-            unsafe_allow_html=True
-        )
+            """,unsafe_allow_html=True)
 
         resumes[id_article] = st.text_input(
             key=key,

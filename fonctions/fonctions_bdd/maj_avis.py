@@ -23,7 +23,7 @@ with get_db() as conn:
     df_active_disc = pd.read_sql("""
         SELECT id_disc
         FROM discussion
-        WHERE is_archived = 0
+        WHERE is_active = 1
     """, conn)
 
 # Mise à jour des avis

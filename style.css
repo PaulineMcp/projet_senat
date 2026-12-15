@@ -1,7 +1,10 @@
 /* Boutons de navigation de l'accueil */
+.stMainBlockContainer {
+        width: 100%;
+        padding: 30px;
+}
 .st-key-boutons_navigation div.stButton > button {
         height: 80px;
         width: 100%;
         white-space: normal;
-
         }

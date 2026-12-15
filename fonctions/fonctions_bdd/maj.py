@@ -32,7 +32,7 @@ with get_db() as conn:
             url_txt,
             com_seance
         FROM discussion
-        WHERE is_archived = 0""",
+        WHERE is_active = 1""",
         conn)
 
     # Mise à jour des discussions 
@@ -46,8 +46,6 @@ with get_db() as conn:
                 print("Discussion à jour")
                 continue
             print("# Actualisation de la discussion")
-
-        ############### VÉRIFICATION DU HASH ###############
 
             inputs = {
                 "titre": titre,
@@ -63,7 +61,7 @@ with get_db() as conn:
 
             # Actualisation des articles
             previous_nb_article = conn.execute(f"SELECT COUNT(id_article) FROM articles WHERE id_disc = '{id_disc}'").fetchone()[0]
-            
+
             updated_art_from_txt = fetch_articles_from_texte(id_disc, conn)
             print("# Articles from texte récupérés")
 
@@ -91,11 +89,28 @@ with get_db() as conn:
             print(f"Articles actualisés : ({len(updated_art) - previous_nb_article}) article(s) {calcul} : {chgmt_articles} ")
 
             # Actualisation des parties
+            # Désactive toutes les parties
+            conn.execute("""
+                UPDATE parties
+                SET is_active = 0
+                WHERE parties.id_disc = ?""",
+                (id_disc,))
             if not updated_parties.empty:
                 upsert_df("parties",updated_parties,"id_partie", conn=conn)
                 print("# Parties actualisées")
 
             # Actualisation des blocs
+            # Désactive tous les blocs de la discussion
+            conn.execute("""
+                UPDATE blocs
+                SET is_active = 0
+                WHERE id_bloc IN (
+                    SELECT id_bloc
+                    FROM blocs
+                    LEFT JOIN parties
+                    ON parties.id_partie = blocs.id_partie
+                    WHERE parties.id_disc = ?)""",
+                (id_disc,))
             if not updated_blocs.empty :
                 upsert_df("blocs", updated_blocs, "id_bloc", conn=conn)
                 print("# Blocs actualisés")
