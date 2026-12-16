@@ -319,3 +319,69 @@ def display_titre_resume_article(id_article: str, article: str, id_partie: str, 
 
     # Valeur commune disponible pour la sauvegarde
     resumes[id_article] = st.session_state[resume_commun_key]
+
+
+def display_titre_resume_fixe(id_article: str, article: str, id_partie: str, id_bloc : str, dict_resumes: dict, resumes: dict, page_actuelle : str, search : str):
+    id_article = str(id_article)
+    id_partie = str(id_partie)
+
+    # Récupération du résumé depuis SQLite
+    resume_db = dict_resumes.get(id_article)
+
+    if resume_db is None or pd.isna(resume_db):
+        resume_db = ""
+    else:
+        resume_db = str(resume_db)
+
+    div_id = f"bloc-{id_bloc}"
+    div_id_resume = f"bloc-resume-{id_bloc}"
+
+    # Titre et champ de résumé
+    with st.container(horizontal=True, vertical_alignment="center",horizontal_alignment="left"):
+        st.markdown(
+            f"""
+            <div id="{div_id}" class="titre-article"
+                style="display:flex; align-items:center; gap:8px;
+                        font-size:24px; font-weight:600; margin:0; padding:0;">
+                <a class="ancre" href=#{div_id}>{article} :</a>
+            </div>
+            """, unsafe_allow_html=True)
+
+        st.markdown(f"""<div id="{div_id_resume} style="display:flex; align-items:center; gap:8px;margin:0; padding:0;>{dict_resumes[id_article]}</div>
+        """, unsafe_allow_html=True)
+
+def display_tab_fixe(df: pd.DataFrame, article: str, id_partie: str) -> pd.DataFrame:
+    st.markdown(
+    """<style>div[data-testid="stDataEditor"] [role="gridcell"] {
+        padding: 8px 5px !important;}</style>""",
+    unsafe_allow_html=True,)
+    
+    row_height = 75 #get_row_height(df_by_article,{"objet": 200, "com": 200})
+    hauteur_tab = 35 + len(df) * row_height + 3
+    df["article_lien_cliquable"] = [avec_libelle(u, l) for u, l in zip(df["lien_article"], df["abrev"])]
+    df["amdt_lien_cliquable"] = [avec_libelle(u, l) for u, l in zip(df["lien_amdt"], df["amdt"])]
+
+    
+    df_edite = editeur_stable(df,
+                            width="stretch",
+                            base=f"{id_partie}_{article}",
+                            style_fn= appliquer_style,
+                            row_height=row_height,
+                            column_order=["article_lien_cliquable","amdt_lien_cliquable","nom_groupe","objet", "com", "avis_com","avis_gouv","proposition_vote_amdt","sort"],
+                            column_config={
+                                    "article_lien_cliquable": st.column_config.LinkColumn("Article", display_text=r"[?&]lbl=([^&#]*)", width=80),
+                                    "amdt_lien_cliquable": st.column_config.LinkColumn("Amdt", display_text=r"[?&]lbl=([^&#]*)", width=80),
+                                    "nom_groupe": st.column_config.TextColumn("Auteur·rice",width=80),
+                                    "objet": st.column_config.TextColumn("Objet", width= 450),
+                                    "com": st.column_config.TextColumn("Com", width= 350),
+                                    "avis_gouv": st.column_config.TextColumn("Avis gouv",width = 90),
+                                    "avis_com": st.column_config.TextColumn("Avis com",width= 90),
+                                    "proposition_vote_amdt": st.column_config.SelectboxColumn("Prop. vote",options=OPTIONS,width= 120),
+                                    "sort": st.column_config.TextColumn("Sort",width= 70),},
+                            disabled=["article_lien_cliquable","amdt_lien_cliquable","amdt","lien_amdt","nom_groupe","avis_gouv","avis_com","sort", "objet", "com", "proposition_vote_amdt"],
+                            hide_index=True,
+                            height=hauteur_tab,)
+
+    return(df_edite)
+
+#def display_vote_fixe():

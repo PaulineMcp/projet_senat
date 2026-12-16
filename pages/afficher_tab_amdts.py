@@ -16,12 +16,41 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from utils import *
-from fonctions.fonctions_tableau.fonctions_pages import get_nb_pages, afficher_pagination
+from fonctions.fonctions_tableau.fonctions_pages import afficher_pagination
 from fonctions.fonctions_tableau.get_tab_to_aff import retrieve_infos_disc,retrieve_info_articles, retrieve_tab_to_aff
 from fonctions.fonctions_tableau.display_tab import display_titre_resume_article, display_vote, display_tab
 from fonctions.fonctions_bdd.fonctions_sauvegarde import sauvegarder_modifications
+from fonctions.fonctions_bdd.upsert_bdd import del_tab, modif_titre_disc
 from pages.boutons_telechargement import afficher_boutons_download
 
+
+
+@st.dialog("Modifier le tableau")
+def modif_tab(search,lien_page_senat, titre_discussion_court, lien_dossier_discussion, lien_note_discussion):
+    with st.form("my_form"):
+        st.text_input("Modifier le lien de la liste des amendements", value = lien_page_senat ,key = "modif-lien")
+        st.write("En modifiant le lien, vous perdrez toutes données saisies (propositions de vote, objets, commentaires...)")
+        new_titre = st.text_input("Modifier le titre du tableau", value = titre_discussion_court, key = "modif-titre")
+        new_lien_dossier = st.text_input("Modifier le lien vers le dossier législatif", value = lien_dossier_discussion,key = "modif-lien-dossier-leg")
+        new_lien_note = st.text_input("Modifier le lien vers la note de groupe", value = lien_note_discussion,key = "modif-lien-note")
+        valider = st.form_submit_button("Valider les modifications")
+
+    if valider :
+        if new_titre : 
+            modif_titre_disc(search, new_titre) 
+        st.rerun()
+
+
+@st.dialog("Voulez-vous vraiment supprimer ce tableau ?")
+def del_tab_button(search):
+    st.write("Les données saisies (propositions de vote, objets, commentaires...) seront entièrement perdues")
+    with st.container(horizontal_alignment="center") : 
+        if st.button("Conserver le tableau", type = "secondary"):
+            st.rerun()
+        if st.button("Supprimer le tableau", type = "primary"):
+            print("suppression du tableau")
+            del_tab(search)
+            st.rerun()
 
 
 #@st.fragment(run_every="1800s")
@@ -58,6 +87,7 @@ def afficher_page(search, page):
         return
 
     titre_discussion = (df_infos_disc["titre_disc_long"].iloc[0])
+    titre_discussion_court = (df_infos_disc["titre_disc"].iloc[0])
     lien_dossier_discussion = (df_infos_disc["lien_dossier"].iloc[0])
     lien_note_discussion = (df_infos_disc["lien_note"].iloc[0])
     lien_page_senat = (df_infos_disc["url_disc"].iloc[0])
@@ -102,13 +132,15 @@ def afficher_page(search, page):
             st.link_button("Lien vers le dossier législatif",lien_dossier_discussion)
         if lien_note_discussion:
             st.link_button("Lien vers la note du groupe",lien_note_discussion)
-        if st.button("Modifier le tableau"):
-            print("A Faire")
+        if st.button("Lien vers la version «sans édition possible»",width="content"):
+            st.switch_page("pages/vue_seule_tab_amdts.py", query_params={"discussion_choisie": search})
+
 
     with col_d :
-        if st.button("Lien vers la version «sans édition possible»",width="content"):
-            st.query_params["discussion_choisie"] = search
-            st.switch_page("pages/vue_seule_tab_amdts.py")
+        if st.button("Modifier le tableau"):
+            modif_tab(search, lien_page_senat, titre_discussion_court, lien_dossier_discussion, lien_note_discussion)
+        if st.button("Supprimer le tableau"):
+            del_tab_button(search)
 
     st.space("medium")
            

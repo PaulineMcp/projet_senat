@@ -1,173 +1,213 @@
-""" Afficher le tableau des amdts SANS possibilité d'éditer """
-###############     IMPORTS     ###############
-# Import des librairies
+############### IMPORTS ###############
 import streamlit as st
 import sys
-from pathlib import Path
+import sqlite3
+import tempfile
+import os
+import math
+from io import BytesIO
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+from reportlab.lib.pagesizes import A4, landscape
+from reportlab.platypus import Paragraph
 import pandas as pd
+from pathlib import Path
 
-# CONSTANTES
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-OPTIONS = ["🟢 Pour", "🟡 Plutôt pour", "🟠 Plutôt contre", "🔴 Contre", "⚪️ Abstention", "🔵 Selon débat"]
 
-# Import des fonctions
-from fonctions.get_tab_to_aff import retrieve_tab
-from fonctions.fonctions_cleaning import abrev_article
-from fonctions.fonctions_affichage import couleur_sort
-from fonctions.fonctions_affichage import get_row_height
-from utils import get_conn
-
-###############     STYLE     ###############
-st.markdown(
-    """
-    <style>
-    div[data-testid="stVerticalBlockBorderWrapper"] {
-        border-color: rgba(250, 250, 250, 0.1) !important;
-    }
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
-
-###############     RECUPERATION DES DONNEES    ###############
-search = st.query_params.get("discussion_choisie")  # id de la discussion choisie
-
-# Tableau global
-df_global = retrieve_tab(search)
-df_global["abrev_article"] = df_global["article"].apply(abrev_article)
-print("Récupération du tableau global : OK !")
-
-conn = get_conn()
-
-# Infos de la discussion
-df_infos_disc = pd.read_sql(
-    """
-    SELECT *
-    FROM discussion
-    WHERE id_disc = ?
-    """,
-    conn,
-    params=(search,),
-)
-
-titre_discussion = df_infos_disc["titre_disc_long"].iloc[0]
-lien_dossier_discussion = df_infos_disc["lien_dossier"].iloc[0]
-lien_note_discussion = df_infos_disc["lien_note"].iloc[0]
-url = df_infos_disc["url_disc"].iloc[0]
-print("Récupération des infos de la disc : OK !")
-
-# Votes et résumés existants des articles
-df_votes_articles = pd.read_sql(
-    """
-    SELECT remplissage_ap_article.id_article,
-           remplissage_ap_article.resume_article,
-           remplissage_ap_article.proposition_vote_article
-    FROM remplissage_ap_article
-    JOIN articles
-        ON articles.id_article = remplissage_ap_article.id_article
-    WHERE articles.id_disc = ?
-    """,
-    conn,
-    params=(search,),
-)
-
-dict_votes_articles = dict(zip(
-    df_votes_articles["id_article"].astype(str),
-    df_votes_articles["proposition_vote_article"],
-))
-dict_resumes = dict(zip(
-    df_votes_articles["id_article"].astype(str),
-    df_votes_articles["resume_article"],
-))
-conn.close()
-print("Récupération des infos sur les votes et résumés : OK !")
+from utils import *
+from fonctions.fonctions_tableau.fonctions_pages import afficher_pagination
+from fonctions.fonctions_tableau.get_tab_to_aff import retrieve_infos_disc,retrieve_info_articles, retrieve_tab_to_aff
+from fonctions.fonctions_tableau.display_tab import display_vote, display_titre_resume_fixe, display_tab_fixe
+from fonctions.fonctions_bdd.fonctions_sauvegarde import sauvegarder_modifications
+from fonctions.fonctions_bdd.upsert_bdd import del_tab, modif_titre_disc
+from pages.boutons_telechargement import afficher_boutons_download
 
 
-##############################     PAGE       ############################
-# Titre
-with st.container():
-    st.markdown(
-        f"<h1 style='text-align:center;'>Amendements liés au {titre_discussion}</h1>",
-        unsafe_allow_html=True,
-    )
-    st.markdown(
-        f"<h2 style='text-align:center;'>Vue seule</h2>",
-        unsafe_allow_html=True,
-    )
+
+@st.dialog("Modifier le tableau")
+def modif_tab(search,lien_page_senat, titre_discussion_court, lien_dossier_discussion, lien_note_discussion):
+    with st.form("my_form"):
+        st.text_input("Modifier le lien de la liste des amendements", value = lien_page_senat ,key = "modif-lien")
+        st.write("En modifiant le lien, vous perdrez toutes données saisies (propositions de vote, objets, commentaires...)")
+        new_titre = st.text_input("Modifier le titre du tableau", value = titre_discussion_court, key = "modif-titre")
+        new_lien_dossier = st.text_input("Modifier le lien vers le dossier législatif", value = lien_dossier_discussion,key = "modif-lien-dossier-leg")
+        new_lien_note = st.text_input("Modifier le lien vers la note de groupe", value = lien_note_discussion,key = "modif-lien-note")
+        valider = st.form_submit_button("Valider les modifications")
+
+    if valider :
+        if new_titre : 
+            modif_titre_disc(search, new_titre) 
+        st.rerun()
 
 
-# Boutons
-col_vide, col_buttons = st.columns([4, 1])
-with col_buttons:
-    st.link_button("Lien vers la note du groupe", lien_note_discussion)
-    st.link_button("Lien vers le dossier législatif", lien_dossier_discussion)
-st.space("medium")
+@st.dialog("Voulez-vous vraiment supprimer ce tableau ?")
+def del_tab_button(search):
+    st.write("Les données saisies (propositions de vote, objets, commentaires...) seront entièrement perdues")
+    with st.container(horizontal_alignment="center") : 
+        if st.button("Conserver le tableau", type = "secondary"):
+            st.rerun()
+        if st.button("Supprimer le tableau", type = "primary"):
+            print("suppression du tableau")
+            del_tab(search)
+            st.rerun()
 
 
-# Injection des données dans un tableau par article
-for article in df_global["id_article"].unique():
-    with st.container(border=True):
+#@st.fragment(run_every="1800s")
+def afficher_page(search, page):
 
-        # df filtré par article
-        df_by_article = df_global[df_global["id_article"] == article].reset_index(drop=True)
-        row_height = get_row_height(df_by_article, {"objet": 200, "com": 200})
-        hauteur_tab = (len(df_by_article) + 1) * row_height + 3
-        est_additionnel = True if "add" in article else False
-        libelle = df_by_article["article"].iloc[0].replace("(nouveau)","").replace("(supprimé)","").replace("(Supprimé)","")
+    if st.session_state.pop("scroll_haut", False):
+        st.iframe(
+            """
+            <script>
+            const doc = window.parent.document;
+            const main = doc.querySelector('[data-testid="stMain"]')
+                        || doc.querySelector('[data-testid="stAppViewContainer"]')
+                        || doc.querySelector('section.main');
+            if (main) main.scrollTo({top: 0, behavior: 'smooth'});
+            window.parent.scrollTo({top: 0, behavior: 'smooth'});
+            </script>
+            """,
+            height=1,
+        )
 
-        # AFFICHAGE DU N° DE L'ARTICLE ET DU RESUME
-        col_gauche, col_centre, col_droite = st.columns([1, 2, 1])
-        with col_centre:
-            with st.container(horizontal=True, horizontal_alignment="center", vertical_alignment="center"):
-                st.markdown(
-                    f"<div style='font-size:24px; font-weight:600; margin:0; padding:0;'>{libelle}</div>", unsafe_allow_html=True,)
+    # Récupérer les données
+    df = retrieve_tab_to_aff(search)
+    df["nom_groupe"] = df["nom_groupe"].fillna(df["auteur"])
+    df = df.sort_values(["rank_bloc", "ordre_examen"])
 
-                # Récupère le résumé pour cette clé "article"
-                resume_actuel = dict_resumes.get(str(article))
-                if resume_actuel is None or pd.isna(resume_actuel):
-                    resume_actuel = ""
-                st.write(resume_actuel)
+    if df.empty:
+        st.warning("Aucune donnée disponible pour cette discussion.")
+        return
 
-        # AFFICHAGE DU TABLEAU
-        df_style = df_by_article.style.map(couleur_sort, subset=["sort"])
+    # Récupérer les infos du tableau
+    df_infos_disc = retrieve_infos_disc(search)
+    if df_infos_disc.empty:
+        st.error("Impossible de récupérer les informations de la discussion.")
+        return
 
-        if pd.isna(df_by_article["amdt"].iloc[0]):
-            st.write("Pas d'amendement sur cet article")
+    titre_discussion = (df_infos_disc["titre_disc_long"].iloc[0])
+    titre_discussion_court = (df_infos_disc["titre_disc"].iloc[0])
+    lien_dossier_discussion = (df_infos_disc["lien_dossier"].iloc[0])
+    lien_note_discussion = (df_infos_disc["lien_note"].iloc[0])
+    lien_page_senat = (df_infos_disc["url_disc"].iloc[0])
+    titre_partie = ""
+    status = "Actif" if df_infos_disc["is_active"].iloc[0] == 1 else "Archivé"
+    color_status = "#347F76" if df_infos_disc["is_active"].iloc[0] == 1 else "c7c4bd"
 
-        else:
-            st.dataframe(
-                df_style,
-                row_height = row_height,
-                column_order=["abrev_article", "lien_article", "amdt", "lien_amdt", "nom_groupe","objet", "com", "avis_com", "avis_gouv", "proposition_vote_amdt", "sort"],
-                column_config={
-                    "abrev_article": st.column_config.TextColumn("Article", width=100),
-                    "lien_article": st.column_config.LinkColumn("", display_text="🔗", width=30),
-                    "amdt": st.column_config.TextColumn("Amdt", width=100),
-                    "lien_amdt": st.column_config.LinkColumn("", display_text="🔗", width=30),
-                    "nom_groupe": st.column_config.TextColumn("Auteur·rice", width=150),
-                    "objet": st.column_config.TextColumn("Objet", width=200),
-                    "avis_gouv": st.column_config.TextColumn("Avis gouv", width=110),
-                    "avis_com": st.column_config.TextColumn("Avis com", width=110),
-                    "proposition_vote_amdt": st.column_config.SelectboxColumn("Prop. vote", options=OPTIONS, width=110),
-                    "sort": st.column_config.TextColumn("Sort", width=100),
-                },
-                hide_index=True,
-                height = hauteur_tab,
-                width="stretch",
-            )
+    # Récupérer les infos sur les articles (vote, résumés)
+    df_votes_articles = retrieve_info_articles(search)
+    if df_votes_articles.empty:
+        dict_votes_articles = {}
+        dict_resumes = {}
+    else:
+        dict_votes_articles = dict(
+            zip(df_votes_articles["id_article"].astype(str),
+                df_votes_articles["proposition_vote_article"]))
 
-        # AFFICHAGE DU VOTE (pas pour les articles additionnels)
-        if not est_additionnel:
-            col_vote, col_droite = st.columns(2)
-            with col_vote:
-                with st.container(horizontal=True):
-                    st.write(f"Vote sur l'{libelle}")
-                    col, _ = st.columns([1, 1])
-                    with col:
-                        vote_actuel = dict_votes_articles.get(str(article))
-                        if vote_actuel is None or pd.isna(vote_actuel):
-                            vote_actuel = "Non-défini"
-                        st.write(vote_actuel)
+        dict_resumes = dict(zip(df_votes_articles["id_article"].astype(str),
+                                df_votes_articles["resume_article"]))
 
-    st.space("xlarge")
+    # Dictionnaires de modifications en attente
+    st.session_state.setdefault("pending_resumes",{})
+    st.session_state.setdefault("pending_votes",{})
+    st.session_state.setdefault("pending_amdt",{})
+    resumes = st.session_state["pending_resumes"]
+    votes = st.session_state["pending_votes"]
+
+    # Titre
+    st.markdown("""<style>html {scroll-behavior: smooth;}.titre-article {scroll-margin-top: 20px;}</style> """,unsafe_allow_html=True)
+    with st.container(horizontal_alignment="center"):
+        st.markdown(f"<h1 style='text-align:center;'>VUE SEULE : Amendements liés au {titre_discussion}</h1>",unsafe_allow_html=True)
+        st.markdown(f"<div style='text-align:center;'><span style='text-align:center; background-color : {color_status}; padding:0.3rem 0.9rem; border-radius:999px; font-size: 20px;' width='200'>{status}</span></div>", unsafe_allow_html=True,)
+    st.space("medium")
+
+    # Boutons
+    col_g,col_vide, col_d= st.columns([1,2,1])
+
+    with col_g:
+        if lien_page_senat:
+            st.link_button("Lien vers la page du Sénat", lien_page_senat)
+        if lien_dossier_discussion:
+            st.link_button("Lien vers le dossier législatif",lien_dossier_discussion)
+        if lien_note_discussion:
+            st.link_button("Lien vers la note du groupe",lien_note_discussion)
+
+    st.space("medium")
+           
+    # Pagination
+    nb_pages = df["page"].max()
+    page_url = st.query_params.get("page_choisie")
+    page_key = f"page_actuelle_{search}"
+    
+    if page_key not in st.session_state: # si besoin, on crée la clé
+        try :
+            st.session_state[page_key] = int(page_url)
+        except (TypeError, ValueError) :
+            st.session_state[page_key] = 1
+    st.session_state[page_key] = min(max(1, st.session_state[page_key]),nb_pages) # écrétage
+    page_actuelle = st.session_state[page_key]
+    st.query_params["page_choisie"] = str(page_actuelle) # écriture dans l'url
+
+    # Boutons de pagination
+    with st.container(horizontal=True,horizontal_alignment="center",vertical_alignment="center"):
+        afficher_pagination(page_actuelle, nb_pages, page_key, search, "haut")
+
+    # Affichage
+    df = df[df["page"] == page_actuelle]
+    df = df[df["is_active_partie"] == 1]
+    df_page = df[df["is_active_bloc"] == 1]
+    st.header(titre_partie)
+
+    blocs = df_page["id_bloc"].unique()
+
+    for id_bloc in blocs:
+
+        df_by_bloc = df_page[(df_page["id_bloc"] == id_bloc) ]
+        df_by_bloc = df_by_bloc[(df_by_bloc["is_active_amdt"] == 1) | (df_by_bloc["is_active_amdt"].isna())].reset_index(drop=True)
+
+        new_titre_partie = df_by_bloc["titre_partie"].iloc[0]
+        id_partie = df_by_bloc["id_partie"].unique()[0]
+        if new_titre_partie != titre_partie : 
+            titre_partie = new_titre_partie
+            st.header(titre_partie)
+
+        id_article = df_by_bloc["id_article"].iloc[0]
+        article = df_by_bloc["article"].iloc[0]
+        lien_article = df_by_bloc["lien_article"].iloc[0]
+
+        # Afficher titre de l'article et son résumé (et si besoin le vote)
+        display_titre_resume_fixe(id_article, article, id_partie, id_bloc, dict_resumes, resumes, page_actuelle, search)
+        est_article_add = "add" in str(article).lower()
+
+        if df_by_bloc["id_amdt"].isna().all(): # cas article sans amdt actif
+            with st.container(horizontal=True) :
+                st.write("Pas d'amendement sur cet article : ")
+                st.markdown(f"<a href='{lien_article}'>Lien vers le texte</a>", unsafe_allow_html=True)
+            
+            if not est_article_add : # si pas additionnel : affiche le vote
+                display_vote(False, dict_votes_articles, id_article, article, votes, id_partie)
+
+        else:  # s'il y a des amdts actifs 
+            display_tab_fixe(df_by_bloc, article, id_partie)
+
+            if not est_article_add and df_by_bloc["is_last"].unique() == 1 :
+                display_vote(False, dict_votes_articles, id_article, article, votes, id_partie)
+
+        st.space("xlarge")
+
+    afficher_pagination(page_actuelle, nb_pages, page_key, search, "bas")    
+
+    ### Bouton de sauvegarde ###
+
+    return (df, dict_votes_articles, dict_resumes, df_infos_disc)
+
+
+############### LANCEMENT DE LA PAGE ###############
+search = st.query_params.get("discussion_choisie")
+page = st.query_params.get("page_choisie")
+if search:
+    df, dict_votes_articles, dict_resumes, df_infos_disc = afficher_page(search, page)
+#    afficher_boutons_download(df, dict_votes_articles, dict_resumes, df_infos_disc)
+else:
+    st.error("Aucune discussion sélectionnée.")
