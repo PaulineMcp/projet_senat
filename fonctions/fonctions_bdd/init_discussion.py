@@ -438,7 +438,7 @@ def define_rank_blocs(id_disc,conn = None) :
         ON parties.id_partie = blocs.id_partie
         LEFT JOIN articles
         ON articles.id_article = blocs.id_article
-        WHERE parties.id_disc = ?""",
+        WHERE parties.id_disc = ? AND blocs.is_active = 1""",
         conn, params=(id_disc,))
 
     # Récupère les articles sans amendements de la p1
@@ -450,13 +450,13 @@ def define_rank_blocs(id_disc,conn = None) :
                             articles.lien_article,
                             articles.abrev 
                     FROM articles
-                    WHERE articles.id_disc = ?
+                    WHERE articles.id_disc = ? AND articles.is_active = 1
                     AND NOT EXISTS (
                         SELECT 1
                         FROM blocs
                         JOIN amdts ON amdts.id_bloc = blocs.id_bloc
                         WHERE blocs.id_article = articles.id_article
-                        AND blocs.id_partie = ? )"""
+                        AND blocs.id_partie = ? AND blocs.is_active = 1 AND amdts.is_active = 1)"""
         , conn, params = (id_disc, f"{id_disc}-p1"))
   
     # Initialise les cols
@@ -473,12 +473,12 @@ def define_rank_blocs(id_disc,conn = None) :
     df_blocs_total = pd.concat([df_blocs,df_articles_ss_amdt_p1], ignore_index=True)
     
     df_blocs_total_complete = propager_ordre_examen(df_blocs_total)
-    
-    df_blocs_total_complete["is_last"] = (~df_blocs_total_complete["id_article"].duplicated(keep="last")).astype(int)
     df_blocs_total_complete = df_blocs_total_complete.sort_values(["rank_bloc","rank_in_texte"])
+    
     # On réécrit rank_bloc
     df_blocs_total_complete["rank_bloc"] = range(1,len(df_blocs_total_complete)+1, 1)
     # On calcule les pages
+    df_blocs_total_complete["is_last"] = (~df_blocs_total_complete["id_article"].duplicated(keep="last")).astype(int)
     df_blocs_total_complete["page"] = df_blocs_total_complete["rank_bloc"].apply(lambda x : (math.floor(x/5)) + 1 if x > 0 else 1)
 
     df_blocs = df_blocs_total_complete[["id_bloc","id_partie","id_article","is_artificiel","occur","rank_bloc","is_last", "is_active", "page"]]

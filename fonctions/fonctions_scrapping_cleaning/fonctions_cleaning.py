@@ -296,7 +296,8 @@ def get_info_from_id(
         "url_articles",
         "url_txt",
         "nb_parties",
-        "com_seance"
+        "com_seance",
+        "lecture",
     }
 
     if type_info not in colonnes_autorisees:

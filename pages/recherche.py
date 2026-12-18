@@ -43,7 +43,7 @@ with col_centre :
                 for _, ligne in result_recherche.iterrows():
                     if st.button(ligne["titre_disc_long"], key=f"{ligne["id_disc"]}"):
                         st.query_params["discussion_choisie"] = ligne["id_disc"]
-                        st.switch_page("pages/afficher_tab_amdts.py",
+                        st.switch_page("pages/afficher_tab.py",
                             query_params={"discussion_choisie": str(ligne["id_disc"])})  
 
     # Suite aux résultats de la recherche
@@ -53,7 +53,7 @@ with col_centre :
         col1, col2, col3 = st.columns([2, 1, 5], gap="small")
         with st.container(horizontal=True, vertical_alignment="center",horizontal_alignment="center"):
             if st.button("Créer le tableau"):
-                st.switch_page("pages/creer_discussion.py")
+                st.switch_page("pages/formulaire_creation.py")
             st.write("ou")
             if st.button("Voir tous les tableaux déjà ajoutés"):
                 st.switch_page("pages/liste_discussions.py")

@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT))
 from utils import *
 from fonctions.fonctions_tableau.fonctions_pages import afficher_pagination
 from fonctions.fonctions_tableau.get_tab_to_aff import retrieve_infos_disc,retrieve_info_articles, retrieve_tab_to_aff
-from fonctions.fonctions_tableau.display_tab import display_titre_resume_article, display_vote, display_tab
+from fonctions.fonctions_tableau.display_tab import display_titre_resume_fixe, display_tab_fixe, display_vote_fixe
 from fonctions.fonctions_bdd.fonctions_sauvegarde import sauvegarder_modifications
 from fonctions.fonctions_bdd.upsert_bdd import del_tab, modif_titre_disc
 from pages.boutons_telechargement import afficher_boutons_download
@@ -118,6 +118,7 @@ def afficher_page(search, page):
     # Titre
     st.markdown("""<style>html {scroll-behavior: smooth;}.titre-article {scroll-margin-top: 20px;}</style> """,unsafe_allow_html=True)
     with st.container(horizontal_alignment="center"):
+        st.markdown(f"<div style='text-align:center;'><span style='text-align:center; background-color : #C2B099 ; padding:0.3rem 0.9rem; border-radius:999px; font-size: 25px;' width='200'>Vue seule</span></div>", unsafe_allow_html=True,)
         st.markdown(f"<h1 style='text-align:center;'>Amendements liés au {titre_discussion}</h1>",unsafe_allow_html=True)
         st.markdown(f"<div style='text-align:center;'><span style='text-align:center; background-color : {color_status}; padding:0.3rem 0.9rem; border-radius:999px; font-size: 20px;' width='200'>{status}</span></div>", unsafe_allow_html=True,)
     st.space("medium")
@@ -132,15 +133,6 @@ def afficher_page(search, page):
             st.link_button("Lien vers le dossier législatif",lien_dossier_discussion)
         if lien_note_discussion:
             st.link_button("Lien vers la note du groupe",lien_note_discussion)
-        if st.button("Lien vers la version «sans édition possible»",width="content"):
-            st.switch_page("pages/vue_seule_tab_amdts.py", query_params={"discussion_choisie": search})
-
-
-    with col_d :
-        if st.button("Modifier le tableau"):
-            modif_tab(search, lien_page_senat, titre_discussion_court, lien_dossier_discussion, lien_note_discussion)
-        if st.button("Supprimer le tableau"):
-            del_tab_button(search)
 
     st.space("medium")
            
@@ -186,7 +178,7 @@ def afficher_page(search, page):
         lien_article = df_by_bloc["lien_article"].iloc[0]
 
         # Afficher titre de l'article et son résumé (et si besoin le vote)
-        display_titre_resume_article(id_article, article, id_partie, id_bloc, dict_resumes, resumes, page_actuelle, search)
+        display_titre_resume_fixe(id_article, article, id_partie, id_bloc, dict_resumes, resumes, page_actuelle, search)
         est_article_add = "add" in str(article).lower()
 
         if df_by_bloc["id_amdt"].isna().all(): # cas article sans amdt actif
@@ -195,24 +187,19 @@ def afficher_page(search, page):
                 st.markdown(f"<a href='{lien_article}'>Lien vers le texte</a>", unsafe_allow_html=True)
             
             if not est_article_add : # si pas additionnel : affiche le vote
-                display_vote(False, dict_votes_articles, id_article, article, votes, id_partie)
+                display_vote_fixe(False, dict_votes_articles, id_article, article, votes, id_partie)
 
         else:  # s'il y a des amdts actifs 
-            display_tab(df_by_bloc, article, id_partie)
+            display_tab_fixe(df_by_bloc, article, id_partie)
 
             if not est_article_add and df_by_bloc["is_last"].unique() == 1 :
-                display_vote(False, dict_votes_articles, id_article, article, votes, id_partie)
+                display_vote_fixe(False, dict_votes_articles, id_article, article, votes, id_partie)
 
         st.space("xlarge")
 
     afficher_pagination(page_actuelle, nb_pages, page_key, search, "bas")    
 
     ### Bouton de sauvegarde ###
-
-    if st.button("Sauvegarder les modifications",type="primary"):
-        succes = sauvegarder_modifications()
-        if succes:
-            st.success("Modifications enregistrées avec succès !")
 
     return (df, dict_votes_articles, dict_resumes, df_infos_disc)
 

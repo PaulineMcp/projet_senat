@@ -42,10 +42,10 @@ with get_db() as conn:
         try:
         ############### VÉRIFICATION DU HASH ###############
             actual_hash = get_hash(url_disc)
-            if actual_hash == last_hash:
-                print("Discussion à jour")
-                continue
-            print("# Actualisation de la discussion")
+            #if actual_hash == last_hash:
+            #    print("Discussion à jour")
+            #    continue
+            #print("# Actualisation de la discussion")
 
             inputs = {
                 "titre": titre,
@@ -73,9 +73,10 @@ with get_db() as conn:
             rank_art = ordonner_art(updated_art)
             updated_art = updated_art.merge(rank_art, on="id_article", how="left")
             updated_art["id_disc"] = id_disc
+            updated_art["is_active"] = 1
             updated_art = normaliser_df_articles(updated_art)
             updated_art["abrev"] = updated_art["article"].apply(lambda x : abrev_article(x))
-            updated_art = updated_art[["id_disc","id_article", "rank_in_texte","article","lien_article","abrev"]]
+            updated_art = updated_art[["id_disc","id_article", "rank_in_texte","article","lien_article","abrev", "is_active"]]
 
             # A AFFINER
             pd1 = set(updated_art["id_article"])
@@ -83,10 +84,10 @@ with get_db() as conn:
             diff = pd2.difference(pd1)
             calcul = "ajouté(s)" if len(diff) > 0 else "retiré(s)"
             print(calcul)
-            if diff != 0 :
-                chgmt_articles = [chgmt_articles.append(item)for item in diff]
+            #if diff != 0 :
+            #    chgmt_articles = [chgmt_articles.append(item)for item in diff]
             upsert_df("articles", updated_art, "id_article", conn = conn)
-            print(f"Articles actualisés : ({len(updated_art) - previous_nb_article}) article(s) {calcul} : {chgmt_articles} ")
+            #print(f"Articles actualisés : ({len(updated_art) - previous_nb_article}) article(s) {calcul} : {chgmt_articles} ")
 
             # Actualisation des parties
             # Désactive toutes les parties
@@ -103,7 +104,7 @@ with get_db() as conn:
             # Désactive tous les blocs de la discussion
             conn.execute("""
                 UPDATE blocs
-                SET is_active = 0
+                SET is_active = 0, page = 0, rank_bloc = 0
                 WHERE id_bloc IN (
                     SELECT id_bloc
                     FROM blocs
@@ -112,6 +113,7 @@ with get_db() as conn:
                     WHERE parties.id_disc = ?)""",
                 (id_disc,))
             if not updated_blocs.empty :
+                updated_blocs.to_csv("updated_blocs_sent_bdd.csv") # ça => semble bon
                 upsert_df("blocs", updated_blocs, "id_bloc", conn=conn)
                 print("# Blocs actualisés")
             
@@ -138,6 +140,10 @@ with get_db() as conn:
                 upsert_df("ordre_examen", updated_ordre, "id_amdt", conn=conn)
                 print("# Ordre actualisé")
 
+            # Rédéfinit les ranks et des pages
+            df = define_rank_blocs(id_disc,conn)
+            complete_blocs(df, conn) # juste l'envoi en bdd
+
             # Actualisation des avis : créer une ligne "en cours" pour les avis qui seront remplis par le script maj_avis.py
             # En commission, il n'y a rien à récupérer : pas besoin d'attendre le script d'avis
             defaut_avis = "Pas d'avis" if com_seance == "Commission" else "En cours de récupération"
@@ -154,7 +160,7 @@ with get_db() as conn:
             if not df_new_avis.empty:
                 df_new_avis["avis_gouv"] = defaut_avis
                 df_new_avis["avis_com"] = defaut_avis
-                upsert_df("avis", df_new_avis, "id_amdt", conn=conn)
+#                upsert_df("avis", df_new_avis, "id_amdt", conn=conn)
                 print(f"{len(df_new_avis)} avis initialisés")
 
             # Initialisation de nouveaux remplissage sur amdts
@@ -172,7 +178,7 @@ with get_db() as conn:
                 df_new_amdts["com"] = ""
                 df_new_amdts["proposition_vote_amdt"] = "À définir"
 
-                upsert_df("remplissage_ap_amdt",df_new_amdts,"id_amdt", conn=conn)
+#                upsert_df("remplissage_ap_amdt",df_new_amdts,"id_amdt", conn=conn)
                 print(f"{len(df_new_amdts)} nouveaux amendements initialisés.")
             else:
                 print("Aucun nouveau remplissage_amendement à initialiser")
@@ -187,13 +193,13 @@ with get_db() as conn:
             if not df_new_articles.empty:
                 df_new_articles["resume_article"] = None
                 df_new_articles["proposition_vote_article"] = None
-                upsert_df("remplissage_ap_article", df_new_articles, "id_article", conn=conn)
+#                upsert_df("remplissage_ap_article", df_new_articles, "id_article", conn=conn)
                 print(f"{len(df_new_articles)} nouveaux articles initialisés.")
             else:
                 print("Aucun nouveau remplissage_article à initialiser.")
 
             # Cette opération intervient en dernier ainsi le hash n'est actualisé que si tout le reste a réussi.
-            upsert_df("discussion", updated_disc, "id_disc", conn=conn)
+#            upsert_df("discussion", updated_disc, "id_disc", conn=conn)
             print(f"Discussion {id_disc} actualisée avec succès.")
 
         except Exception as e:

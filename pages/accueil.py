@@ -30,7 +30,7 @@ with col_centre :
 
             with col2:   
                 if st.button("Créer un tableau", width="stretch"):
-                    st.switch_page("pages/creer_discussion.py")
+                    st.switch_page("pages/formulaire_creation.py")
 
             with col3:
                 if st.button("Voir la liste complète des tableaux déjà créés",wrap = True):

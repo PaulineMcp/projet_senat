@@ -148,7 +148,7 @@ def synchroniser_vote(id_article, key_source, toutes_les_cles):
         if key != key_source:
             st.session_state[key] = nouvelle_valeur
 
-def display_vote( est_additionnel: bool, dict_votes_articles: dict, id_article: str, article: str, votes: dict, id_partie: str):
+def display_vote(est_additionnel: bool, dict_votes_articles: dict, id_article: str, article: str, votes: dict, id_partie: str):
 
     if not est_additionnel:
         id_article = str(id_article)
@@ -346,9 +346,12 @@ def display_titre_resume_fixe(id_article: str, article: str, id_partie: str, id_
                 <a class="ancre" href=#{div_id}>{article} :</a>
             </div>
             """, unsafe_allow_html=True)
-
-        st.markdown(f"""<div id="{div_id_resume} style="display:flex; align-items:center; gap:8px;margin:0; padding:0;>{dict_resumes[id_article]}</div>
-        """, unsafe_allow_html=True)
+        if pd.isna(dict_resumes[id_article]) or dict_resumes[id_article] == "" :
+            st.markdown(f"""<div id="{div_id_resume} style="display:flex; align-items:center; gap:8px;margin:0; padding:0;>Pas de résumé défini sur cet article</div>
+                        """, unsafe_allow_html=True)
+        else : 
+            st.markdown(f"""<div id="{div_id_resume} style="display:flex; align-items:center; gap:8px;margin:0; padding:0;>{dict_resumes[id_article]}</div>
+            """, unsafe_allow_html=True)
 
 def display_tab_fixe(df: pd.DataFrame, article: str, id_partie: str) -> pd.DataFrame:
     st.markdown(
@@ -384,4 +387,23 @@ def display_tab_fixe(df: pd.DataFrame, article: str, id_partie: str) -> pd.DataF
 
     return(df_edite)
 
-#def display_vote_fixe():
+def display_vote_fixe(est_additionnel: bool, dict_votes_articles: dict, id_article: str, article: str, votes: dict, id_partie: str):
+    if not est_additionnel:
+        id_article = str(id_article)
+        id_partie = str(id_partie)
+
+        col_vote, col_droite = st.columns(2)
+
+        with col_vote:
+            with st.container(horizontal=True, vertical_alignment="center"):
+                with st.container(horizontal=True, width= "content"):
+                    st.write(f"Vote sur {article} : ")
+
+                    # Valeur enregistrée dans SQLite
+                    vote_db = dict_votes_articles.get(id_article)
+                    if pd.isna(vote_db) or vote_db == "" :
+                        st.write("Pas de vote défini sur cet article")
+                    else : 
+                        st.write(vote_db)
+    else : 
+        print("Pas de vote car art additionnel")

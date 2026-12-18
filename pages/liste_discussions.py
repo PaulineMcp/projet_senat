@@ -35,7 +35,7 @@ with st.container(horizontal_alignment="center") :
                 with st.container(horizontal= True, vertical_alignment = "center"): 
                     if st.button(ligne["titre_disc_long"], key=f"{ligne["id_disc"]}"):
                         st.query_params["discussion_choisie"] = ligne["id_disc"]
-                        st.switch_page("pages/afficher_tab_amdts.py",
+                        st.switch_page("pages/afficher_tab.py",
                                     query_params={"discussion_choisie": str(ligne["id_disc"]), "page_choisie": 1}),
                     with st.container(horizontal=True, gap = None, width="content"): 
                         if st.toggle("archivage", key=f"toggle-{ligne["id_disc"]}", label_visibility = "hidden", value = ligne["is_active"],width=40) :

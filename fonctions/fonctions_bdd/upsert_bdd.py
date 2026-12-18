@@ -43,13 +43,13 @@ def del_tab(id_disc, conn = None) :
         else:
             print(request)
             conn.execute(request)
-        st.switch_page("pages/liste_discussions.py")
 
-def modif_titre_disc(id_disc, new_titre, conn = None):
+
+def modif_titre_disc(id_disc, new_titre, new_titre_long, conn = None):
     if not id_disc:
             return
     else : 
-        request = f"UPDATE discussion SET titre_disc ='{new_titre}', titre_disc_long = '{new_titre}' WHERE id_disc = '{id_disc}'"
+        request = f"UPDATE discussion SET titre_disc ='{new_titre}',titre_disc_long ='{new_titre_long}' WHERE id_disc = '{id_disc}'"
         print(request)
         if conn is None:
             with get_db() as conn:
@@ -59,3 +59,34 @@ def modif_titre_disc(id_disc, new_titre, conn = None):
         else:
             print(request)
             conn.execute(request)
+
+def update_lien_dossier(id_disc, new_lien_dossier, conn = None):
+    if not id_disc:
+            return
+    else : 
+        request = f"UPDATE discussion SET lien_dossier ='{new_lien_dossier}' WHERE id_disc = '{id_disc}'"
+        print(request)
+        if conn is None:
+            with get_db() as conn:
+                print("nouvelle con")
+                print(request)
+                conn.execute(request)        
+        else:
+            print(request)
+            conn.execute(request)
+
+def update_lien_note(id_disc, new_lien_note, conn = None):
+    if not id_disc:
+            return
+    else : 
+        request = f"UPDATE discussion SET lien_note ='{new_lien_note}' WHERE id_disc = '{id_disc}'"
+        print(request)
+        if conn is None:
+            with get_db() as conn:
+                print("nouvelle con")
+                print(request)
+                conn.execute(request)        
+        else:
+            print(request)
+            conn.execute(request)
+     

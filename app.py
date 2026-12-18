@@ -86,11 +86,11 @@ scroll_to_anchor()
 initialiser_db()
 
 accueil = st.Page("pages/accueil.py", title="Accueil", default=True)
-creer_discussion = st.Page("pages/creer_discussion.py", title = "Créer une discussion")
+creer_discussion = st.Page("pages/formulaire_creation.py", title = "Créer un tableau")
 recherche = st.Page("pages/recherche.py", title="Recherche")
-discussions = st.Page("pages/liste_discussions.py", title="Discussions")
-afficher_tab_amdts = st.Page("pages/afficher_tab_amdts.py", title="Afficher tab amdts")
-vue_seule_tab_amdts = st.Page("pages/vue_seule_tab_amdts.py", title="Afficher tab amdts vue seule")
+discussions = st.Page("pages/liste_discussions.py", title="Liste des tableaux")
+afficher_tab_amdts = st.Page("pages/afficher_tab.py", title="Tableau des amendements")
+vue_seule_tab_amdts = st.Page("pages/vue_seule_tab.py", title="Vue seule du tableau")
 tutoriel = st.Page("pages/tutoriel.py", title="Tutoriel")
 
 pg = st.navigation([accueil, creer_discussion, recherche, discussions, afficher_tab_amdts, vue_seule_tab_amdts, tutoriel
