@@ -44,3 +44,33 @@ with st.container(horizontal_alignment="center") :
                         else :
                             change_active_disc(ligne["id_disc"], 0)
                             st.write("Discussion archivée",)
+        st.space("large")
+        with st.container(border = True, width=800):
+            st.markdown("<h4>Tableau archivé ou actif ?</h4>", unsafe_allow_html=True)
+            st.space("xsmall")
+            st.markdown(
+                """
+                <div style ='text-justify: auto;'>
+                    Lorsqu'un tableau est 
+                    <span style=' background-color :#919191 ; padding:0.1rem 0.3rem; border-radius:999px; font-size: 16px;'>archivé</span>,
+                    cela signifie qu'il n'est plus mis à jour automatiquement. \
+                    C'est particulièrement pertinent pour les textes qui ne sont plus en cours d'examen.
+                    Un tableau
+                    <span style=' background-color :#919191; padding:0.1rem 0.3rem; border-radius:999px; font-size: 16px;'>archivé</span>
+                    peut-être passé en
+                    <span style='background-color :#347F76; padding:0.1rem 0.3rem; border-radius:999px; font-size: 16px;'>actif</span>
+                    à tout moment.
+                    Dès lors, les données seront mises à jour dans les minutes qui suivent, à la prochaine actualisation.
+                </div>""",
+                unsafe_allow_html=True)
+            st.space("small")
+            st.markdown(
+                """
+                <div>Il est recommandé de régulièrement passer en
+                <span style=' background-color :#919191 ; padding:0.1rem 0.3rem; border-radius:999px; font-size: 16px;'>archivé</span>
+                les discussions que vous n'utilisez plus (pour faciliter le travail du serveur web).
+                </div>
+                """,
+                unsafe_allow_html=True)
+            
+            st.markdown("💻 vous dit 🙏🏻")

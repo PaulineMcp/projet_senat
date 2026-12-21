@@ -11,6 +11,7 @@ from reportlab.lib.pagesizes import A4, landscape
 from reportlab.platypus import Paragraph
 import pandas as pd
 from pathlib import Path
+from st_aggrid import AgGrid, GridOptionsBuilder
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -23,6 +24,14 @@ from fonctions.fonctions_bdd.fonctions_sauvegarde import sauvegarder_modificatio
 
 from pages.boutons_telechargement import afficher_boutons_download, afficher_boutons_liens, afficher_boutons_del_modif
 
+OPTIONS = [
+    "🟢 Pour",
+    "🟡 Plutôt pour",
+    "🟠 Plutôt contre",
+    "🔴 Contre",
+    "⚪️ Abstention",
+    "🔵 Selon débat"
+]
 
 #@st.fragment(run_every="1800s")
 def afficher_page(search, page):
@@ -72,7 +81,7 @@ def afficher_page(search, page):
     lien_page_senat = (df_infos_disc["url_disc"].iloc[0])
     titre_partie = ""
     status = "Actif" if df_infos_disc["is_active"].iloc[0] == 1 else "Archivé"
-    color_status = "#347F76" if df_infos_disc["is_active"].iloc[0] == 1 else "c7c4bd"
+    color_status = "#347F76" if df_infos_disc["is_active"].iloc[0] == 1 else "#919191"
 
     # Récupérer les infos sur les articles (vote, résumés)
     df_votes_articles = retrieve_info_articles(search)
@@ -166,6 +175,24 @@ def afficher_page(search, page):
 
         else:  # s'il y a des amdts actifs 
             display_tab(df_by_bloc, article, id_partie)
+
+            ### TEST AVEC AGGRID
+            #df_aggrid = df_by_bloc[["article_lien_cliquable", "amdt_lien_cliquable", "nom_groupe","objet","com","avis_gouv","avis_com","proposition_vote_amdt","sort"]]
+            #gb = GridOptionsBuilder.from_dataframe(df_aggrid)
+            #gb.configure_column("proposition_vote_amdt",
+            #                        editable=True,
+            #                        cellEditor="agSelectCellEditor",
+            #                        cellEditorParams={"values": OPTIONS},)
+            #gb.configure_grid_options(domLayout="autoHeight")
+            #gb.configure_default_column(wrapText=True,
+            #                            autoHeight=True,
+            #                            editable = True,
+            #                            cellEditor="agLargeTextCellEditor",
+            #                            cellEditorPopup=True,
+            #                            cellEditorParams={"maxLength": 2000, "rows": 8, "cols": 60},)
+            #AgGrid(df_aggrid, gridOptions=gb.build(), fit_columns_on_grid_load=True)
+
+            ###########
 
             if not est_article_add and df_by_bloc["is_last"].unique() == 1 :
                 display_vote(False, dict_votes_articles, id_article, article, votes, id_partie)

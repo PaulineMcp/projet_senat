@@ -9,8 +9,18 @@ import requests
 from bs4 import BeautifulSoup
 import sqlite3
 from pathlib import Path
+from PIL import Image
+
+import streamlit as st
+from pathlib import Path
+
+
 
 ###############     PAGE     ###############
+icone = Image.open("images/almond.png")
+
+#icone = Image.open(Path(__file__).resolve().parent / "almond.png")
+st.set_page_config(page_title = "Accueil", page_icon = icone, layout = "wide")
 
 col_gauche, col_centre, col_droite = st.columns([1,3,1])
 with col_centre :
